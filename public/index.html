@@ -205,6 +205,8 @@ h1,h2,h3,p{margin:0}
 .prof-stat.order-tile{background:var(--mint);border-color:var(--mint);color:var(--on-mint);cursor:pointer;font:inherit}
 .prof-stat.order-tile span{color:var(--on-mint);font-weight:700}
 .prof-stat.order-tile:active{transform:scale(.97)}
+.mg-tools{display:flex;justify-content:flex-end;padding:4px 0 2px}
+.mg-tools .btn.small{width:auto}
 .adm-thumb{display:block;max-height:70px;max-width:100%;border-radius:10px;border:1px solid var(--line);margin:0 0 8px}
 
 /* ---- invites ---- */
@@ -885,7 +887,7 @@ function actLabel(row){
   }
   if(row.kind==='event_new'){return name+' предложил(а) эвент: «'+esc(row.detail||'')+'»';}
   if(row.kind==='event_signup'){return name+' записался(-ась) на эвент «'+esc(row.detail||'')+'»';}
-  if(row.kind==='menu_purge'){return name+' — '+esc(row.detail||'');}
+  if(row.kind==='menu_purge'||row.kind==='menu_rename'){return name+' — '+esc(row.detail||'');}
   return name+' · '+esc(row.kind);
 }
 function adminUsersView(){
@@ -1098,14 +1100,16 @@ function adminMenuView(){
   }).join('')+'</div>';
   var showHidden=!!state.adminMenuShowHidden;
   var hiddenN=all.filter(function(m){return !m.visible;}).length;
-  var list=all.filter(function(m){return (showHidden||m.visible)&&(q?(m.name.toLowerCase().indexOf(q)!==-1||m.code===q):m.category===cat);});
-  var html='',open=state.adminMenuOpen||{},groups=[],byG={};
+  var list=all.filter(function(m){return (showHidden||m.visible)&&(q?(m.name.toLowerCase().indexOf(q)!==-1||(m.title||'').toLowerCase().indexOf(q)!==-1||m.code===q):m.category===cat);});
+  var html='',open=state.adminMenuOpen||{},groups=[],byG={},gTitles=menuGroupTitles(all);
   list.forEach(function(m){var gk=menuGroupKey(m.group_name);if(!byG[gk]){byG[gk]=[];groups.push(gk);}byG[gk].push(m);});
   groups.forEach(function(gk){
     var rows=byG[gk];
-    html+='<div class="mg'+(q||open[gk]?' open':'')+'"><button type="button" class="mg-h" data-a="admin-menu-grp" data-g="'+esc(gk)+'"><span class="chev">▸</span><span>'+esc(GROUP_RU[gk]||gk)+'</span><span class="cnt">'+rows.length+'</span></button><div class="mg-b">';
+    html+='<div class="mg'+(q||open[gk]?' open':'')+'"><button type="button" class="mg-h" data-a="admin-menu-grp" data-g="'+esc(gk)+'"><span class="chev">▸</span><span>'+esc(gTitles[gk]||GROUP_RU[gk]||gk)+'</span><span class="cnt">'+rows.length+'</span></button><div class="mg-b">'+
+      '<div class="mg-tools"><button class="btn line small" data-a="admin-menu-rename-grp" data-g="'+esc(gk)+'">✏️ Название группы</button></div>';
     rows.forEach(function(m){
-      html+='<div class="mi'+(m.visible?'':' off')+'"><div class="nm">'+esc(m.name)+'<small>'+m.price+' дин. · код '+esc(m.code)+'</small></div>'+
+      html+='<div class="mi'+(m.visible?'':' off')+'"><div class="nm">'+esc(menuItemTitle(m))+'<small>'+m.price+' дин. · код '+esc(m.code)+(m.title?' · в кассе: '+esc(m.name):'')+'</small></div>'+
+        '<button class="btn line small" data-a="admin-menu-rename" data-code="'+esc(m.code)+'" aria-label="Переименовать" title="Переименовать">✏️</button>'+
         (m.category==='drinks'?'<select class="inp" style="width:auto;padding:6px 8px;font-size:13px" data-c="admin-menu-kind" data-code="'+esc(m.code)+'">'+
           ['cup','teapot','none'].map(function(k){return '<option value="'+k+'"'+(m.kind===k?' selected':'')+'>'+KIND_LABEL[k]+'</option>';}).join('')+'</select>':'')+
         '<button class="btn '+(m.visible?'line':'main')+' small" data-a="admin-menu-vis" data-code="'+esc(m.code)+'">'+(m.visible?'Скрыть':'Показать')+'</button></div>';
@@ -1173,6 +1177,8 @@ var VAR_RE=/[\s,]+(šolja|čajnik|ceremonija)\s*$/iu;
 function menuBase(name){return name.replace(VAR_RE,'').trim();}
 function menuVariant(name){var m=VAR_RE.exec(name);return m?m[1].toLowerCase():'';}
 function menuGroupKey(g){return g==='Šolja'||g==='Čajnik'||g==='Šolja / Čajnik'?'Čaj bez dodataka':g;}
+function menuGroupTitles(items){var o={};(items||[]).forEach(function(m){if(m.group_title)o[m.group_name]=m.group_title;});return o;}
+function menuItemTitle(m){if(!m.title)return m.name;var v=menuVariant(m.name),ru={'šolja':'чашка','čajnik':'чайник','ceremonija':'церемония'};return v&&!menuVariant(m.title)?m.title+' ('+ru[v]+')':m.title;}
 function buildMenuGroups(items){
   var groups=[],byG={},baseHome={};
   /* один и тот же напиток в разных группах кассы («… čajnik» в одной, «… šolja» в другой) — в группу, где он встретился первым */
@@ -1185,7 +1191,9 @@ function buildMenuGroups(items){
     b.vars.push(m);
   });
   groups.forEach(function(g){g.bases.forEach(function(b){
-    if(b.vars.length===1&&!menuVariant(b.vars[0].name))b.name=b.vars[0].name;
+    b.raw=b.name;
+    if(b.vars.length===1&&!menuVariant(b.vars[0].name))b.name=b.raw=b.vars[0].name;
+    var tv=b.vars.filter(function(m){return m.title;})[0];if(tv)b.name=menuBase(tv.title)||tv.title;
     var VO={'šolja':0,'čajnik':1,'ceremonija':2};b.vars.sort(function(x,y){return (VO[menuVariant(x.name)]||0)-(VO[menuVariant(y.name)]||0);});
   });});
   return groups;
@@ -1200,7 +1208,7 @@ function menuGroupsHtml(items,ru){
   return buildMenuGroups(items).map(function(g){
     var inCart=0;
     var rows=g.bases.map(function(b){
-      return '<div class="mi base" data-name="'+esc(b.name.toLowerCase())+'"><div class="nm">'+esc(b.name)+'</div><div class="vars">'+
+      return '<div class="mi base" data-name="'+esc((b.name+' '+b.raw).toLowerCase())+'"><div class="nm">'+esc(b.name)+'</div><div class="vars">'+
         b.vars.map(function(m){
           var q=sheet.f.cart[m.code]||0;inCart+=q;
           return '<div class="var'+(q?' on':'')+'" data-mi="'+esc(m.code)+'"><span class="vl">'+esc(varLabel(m,ru))+'</span>'+
@@ -1209,7 +1217,7 @@ function menuGroupsHtml(items,ru){
             '<button type="button" class="btn main small" data-a="order-item" data-code="'+esc(m.code)+'" data-d="1" aria-label="+">+</button></div>';
         }).join('')+'</div></div>';
     }).join('');
-    var title=ru?(GROUP_RU[g.key]||g.key):groupName(g.key);
+    var gt=menuGroupTitles(items),title=gt[g.key]||(ru?(GROUP_RU[g.key]||g.key):groupName(g.key));
     return '<div class="mg'+(open[g.key]?' open':'')+'" data-g="'+esc(g.key)+'">'+
       '<button type="button" class="mg-h" data-a="order-grp" data-g="'+esc(g.key)+'" aria-expanded="'+(!!open[g.key])+'"><span class="chev">▸</span><span>'+esc(title)+'</span>'+
       '<span class="cnt">'+(inCart?'<b>'+inCart+'</b>':'')+g.bases.length+'</span></button>'+
@@ -1513,6 +1521,24 @@ function doOrder(paid){
 function adminMenuLoad(){
   return apiStore.adminMenu().then(function(rows){state.adminMenu=rows||[];schedule(true);}).catch(function(){});
 }
+function adminMenuRename(code){
+  var all=state.adminMenu||[],m=all.filter(function(x){return x.code===code;})[0];if(!m)return;
+  /* «… šolja», «… čajnik», «… ceremonija» гости видят одной строкой — переименовываем все варианты сразу */
+  var base=menuBase(m.name).toLowerCase(),gk=menuGroupKey(m.group_name);
+  var sib=menuVariant(m.name)?all.filter(function(x){return menuVariant(x.name)&&menuBase(x.name).toLowerCase()===base&&menuGroupKey(x.group_name)===gk;}):[m];
+  var cur=m.title?(menuVariant(m.name)?menuBase(m.title)||m.title:m.title):(menuVariant(m.name)?menuBase(m.name):m.name);
+  var hint=sib.length>1?'Название для гостей (для всех вариантов подачи: '+sib.length+'). Пустое поле вернёт название из кассы.':'Название для гостей. Пустое поле вернёт название из кассы.';
+  var name=window.prompt(hint,cur);if(name===null)return;
+  adminMenuSaveName({rename:'item',codes:sib.map(function(x){return x.code;}),name:name});
+}
+function adminMenuRenameGroup(gk){
+  var cur=menuGroupTitles(state.adminMenu)[gk]||GROUP_RU[gk]||gk;
+  var name=window.prompt('Название группы для гостей. Пустое поле вернёт стандартное название.',cur);if(name===null)return;
+  adminMenuSaveName({rename:'group',group:gk,name:name});
+}
+function adminMenuSaveName(p){
+  guard(apiStore.adminMenuSet(p)).then(function(rows){state.adminMenu=rows||[];state.menu=null;toast('Название сохранено');render();}).catch(function(){});
+}
 function adminMenuPurge(){
   var n=(state.adminMenu||[]).filter(function(m){return !m.visible;}).length;
   if(!n||!window.confirm('Удалить из меню все скрытые позиции ('+n+')? Это старые позиции из прошлых выгрузок кассы и те, что вы скрыли сами. Прошлые заказы не изменятся, а нужные позиции вернутся при следующей загрузке меню из кассы.'))return;
@@ -1693,6 +1719,8 @@ document.addEventListener('click',function(e){
   else if(a==='admin-menu-cat'){state.adminMenuCat=el.getAttribute('data-cat');render();}
   else if(a==='admin-menu-hidden'){state.adminMenuShowHidden=!state.adminMenuShowHidden;render();}
   else if(a==='admin-menu-purge'){adminMenuPurge();}
+  else if(a==='admin-menu-rename'){adminMenuRename(el.getAttribute('data-code'));}
+  else if(a==='admin-menu-rename-grp'){adminMenuRenameGroup(el.getAttribute('data-g'));}
   else if(a==='admin-menu-vis'){var mc=el.getAttribute('data-code'),mm=state.adminMenu.filter(function(x){return x.code===mc;})[0];if(mm)adminMenuSet(mc,{visible:!mm.visible});}
   else if(a==='admin-order-new'){if(!state.adminUsers.length)apiStore.adminUsers().then(function(rows){state.adminUsers=rows;if(sheet&&sheet.kind==='order')renderSheet(false);}).catch(function(){});openOrder(true);}
   else if(a==='order-cat'&&sheet){saveOrderFields();sheet.f.cat=el.getAttribute('data-cat');renderSheet(false);}
