@@ -1264,18 +1264,31 @@ function varLabel(m,ru){
   var lbl=v==='šolja'?(ru?'☕ чашка':'☕ '+t('varCup')):v==='čajnik'?(ru?'🫖 чайник':'🫖 '+t('varPot')):v==='ceremonija'?(ru?'🍵 церемония':'🍵 '+t('varCeremony')):(m.kind==='cup'?'☕':m.kind==='teapot'?'🫖':'');
   return (lbl?lbl+' · ':'')+m.price+' '+cur;
 }
+/* У напитка без вариантов в кассе (одна позиция) гость сам выбирает подачу: чашка или чайник.
+   Ключ в корзине: «код#cup» / «код#teapot»; от выбора зависит, что зачислится в карту. */
+function servingChoice(m){return m.category==='drinks'&&(m.kind==='cup'||m.kind==='teapot')&&!menuVariant(m.name);}
+function orderVarRows(b){
+  var ru=sheet.admin,cur=ru?'дин.':t('cur'),out=[];
+  b.vars.forEach(function(m){
+    if(servingChoice(m)){
+      out.push({key:m.code+'#cup',label:'☕ '+(ru?'чашка':t('varCup'))+' · '+m.price+' '+cur});
+      out.push({key:m.code+'#teapot',label:'🫖 '+(ru?'чайник':t('varPot'))+' · '+m.price+' '+cur});
+    }else out.push({key:m.code,label:varLabel(m,ru)});
+  });
+  return out;
+}
 function menuGroupsHtml(items,ru){
   var open=sheet.f.open||{};
   return buildMenuGroups(items).map(function(g){
     var inCart=0;
     var rows=g.bases.map(function(b){
       return '<div class="mi base" data-name="'+esc((b.name+' '+b.raw).toLowerCase())+'"><div class="nm">'+esc(b.name)+'</div><div class="vars">'+
-        b.vars.map(function(m){
-          var q=sheet.f.cart[m.code]||0;inCart+=q;
-          return '<div class="var'+(q?' on':'')+'" data-mi="'+esc(m.code)+'"><span class="vl">'+esc(varLabel(m,ru))+'</span>'+
-            '<button type="button" class="btn line small" data-a="order-item" data-code="'+esc(m.code)+'" data-d="-1" aria-label="−"'+(q?'':' style="visibility:hidden"')+'>−</button>'+
+        orderVarRows(b).map(function(r){
+          var k=r.key,q=sheet.f.cart[k]||0;inCart+=q;
+          return '<div class="var'+(q?' on':'')+'" data-mi="'+esc(k)+'"><span class="vl">'+esc(r.label)+'</span>'+
+            '<button type="button" class="btn line small" data-a="order-item" data-code="'+esc(k)+'" data-d="-1" aria-label="−"'+(q?'':' style="visibility:hidden"')+'>−</button>'+
             '<span class="q">'+(q||'')+'</span>'+
-            '<button type="button" class="btn main small" data-a="order-item" data-code="'+esc(m.code)+'" data-d="1" aria-label="+">+</button></div>';
+            '<button type="button" class="btn main small" data-a="order-item" data-code="'+esc(k)+'" data-d="1" aria-label="+">+</button></div>';
         }).join('')+'</div></div>';
     }).join('');
     var gt=menuGroupTitles(items),title=gt[g.key]||(ru?(GROUP_RU[g.key]||g.key):groupName(g.key));
@@ -1360,8 +1373,9 @@ function renderSheet(anim){
     var top='';
     if(sheet.admin){
       var users=state.adminUsers.slice().sort(function(a,b){return a.username<b.username?-1:1;});
-      top='<div class="fl"><label for="ord-user">Гость</label></div><select class="inp" id="ord-user"><option value="">— гость без кабинета —</option>'+
-        users.map(function(u){return '<option value="'+esc(u.id)+'"'+(sheet.f.user===u.id?' selected':'')+'>'+esc(u.nick)+' ('+esc(u.username)+')'+(u.loyalty>=CUP_GOAL||u.teapots>=TEAPOT_GOAL?' 🎁':'')+'</option>';}).join('')+'</select>'+
+      top='<div class="fl"><label for="ord-user-q">Гость</label></div>'+
+        '<input class="inp" id="ord-user-q" type="search" autocomplete="off" placeholder="Поиск по нику или аккаунту…" value="'+esc(sheet.f.userQ||'')+'">'+
+        '<select class="inp" id="ord-user" style="margin-top:8px">'+orderUserOptions(sheet.f.userQ,sheet.f.user)+'</select>'+
         '<input class="inp" id="ord-name" maxlength="60" placeholder="Имя, если гость без кабинета" style="margin-top:8px" value="'+esc(sheet.f.name||'')+'">';
     }else if(hasFreeCup()||hasFreePot()){
       top='<p class="lead" style="color:var(--coral);font-weight:700">'+t('orderFree')+'</p>';
@@ -1374,7 +1388,7 @@ function renderSheet(anim){
       cats=cats.filter(function(c){return menu.some(function(m){return m.category===c[0];});});
       if(!cats.some(function(c){return c[0]===sheet.f.cat;})&&cats.length)sheet.f.cat=cats[0][0];
       var catNav='<div class="adm-subnav" style="margin-top:12px">'+cats.map(function(c){
-        var n=menu.filter(function(m){return m.category===c[0]&&sheet.f.cart[m.code];}).reduce(function(a,m){return a+sheet.f.cart[m.code];},0);
+        var n=orderCartList().filter(function(x){return x.m.category===c[0];}).reduce(function(a,x){return a+x.qty;},0);
         return '<button type="button" class="adm-subtab'+(sheet.f.cat===c[0]?' on':'')+'" data-a="order-cat" data-cat="'+c[0]+'">'+c[1]+(n?' · '+n:'')+'</button>';
       }).join('')+'</div>';
       var rows=menuGroupsHtml(menu.filter(function(m){return m.category===sheet.f.cat;}),ru);
@@ -1505,11 +1519,29 @@ function openOrder(admin){
   openSheet('order',{admin:admin});
   if(!state.menu||!state.menu.length)loadMenu();
 }
+function orderUserOptions(q,sel){
+  q=(q||'').trim().toLowerCase();
+  var users=state.adminUsers.slice().sort(function(a,b){return a.username<b.username?-1:1;});
+  var list=users.filter(function(u){return u.id===sel||!q||String(u.nick||'').toLowerCase().indexOf(q)!==-1||String(u.username||'').toLowerCase().indexOf(q)!==-1;});
+  var head='<option value="">'+(q&&!list.length?'— никого не нашлось —':'— гость без кабинета —')+'</option>';
+  return head+list.map(function(u){return '<option value="'+esc(u.id)+'"'+(sel===u.id?' selected':'')+'>'+esc(u.nick)+' ('+esc(u.username)+')'+(u.loyalty>=CUP_GOAL||u.teapots>=TEAPOT_GOAL?' 🎁':'')+'</option>';}).join('');
+}
+function filterOrderUsers(){
+  var inp=document.getElementById('ord-user-q'),sel=document.getElementById('ord-user');if(!inp||!sel||!sheet)return;
+  sheet.f.userQ=inp.value;
+  var q=inp.value.trim().toLowerCase(),cur=sel.value;
+  /* если по запросу нашёлся ровно один гость — выбираем его сразу */
+  var hits=state.adminUsers.filter(function(u){return q&&(String(u.nick||'').toLowerCase().indexOf(q)!==-1||String(u.username||'').toLowerCase().indexOf(q)!==-1);});
+  if(hits.length===1)cur=hits[0].id;
+  sheet.f.user=cur;
+  sel.innerHTML=orderUserOptions(inp.value,cur);sel.value=cur;
+}
 function saveOrderFields(){
   var g=function(id){var el=document.getElementById(id);return el?el.value:null;};
   if(g('onote')!==null)sheet.f.note=g('onote');
   if(g('osearch')!==null)sheet.f.q=g('osearch');
   if(g('ord-user')!==null)sheet.f.user=g('ord-user');
+  if(g('ord-user-q')!==null)sheet.f.userQ=g('ord-user-q');
   if(g('ord-name')!==null)sheet.f.name=g('ord-name');
 }
 function filterOrderMenu(){
@@ -1533,7 +1565,10 @@ function toggleOrderGroup(key){
 }
 function orderCartList(){
   var byCode={};(state.menu||[]).forEach(function(m){byCode[m.code]=m;});
-  return Object.keys(sheet.f.cart).filter(function(c){return sheet.f.cart[c]>0&&byCode[c];}).map(function(c){return {m:byCode[c],qty:sheet.f.cart[c]};});
+  return Object.keys(sheet.f.cart).map(function(k){
+    var p=k.split('#'),m=byCode[p[0]];
+    return m&&sheet.f.cart[k]>0?{m:m,qty:sheet.f.cart[k],kind:p[1]||''}:null;
+  }).filter(Boolean);
 }
 function updateOrderSum(){
   var el=document.getElementById('osum');if(!el)return;
@@ -1559,7 +1594,7 @@ function changeOrderItem(code,d){
 }
 function doOrder(paid){
   saveOrderFields();
-  var items=orderCartList().map(function(x){return {code:x.m.code,qty:x.qty};});
+  var items=orderCartList().map(function(x){var it={code:x.m.code,qty:x.qty};if(x.kind)it.kind=x.kind;return it;});
   var note=(sheet.f.note||'').trim().slice(0,200);
   if(!items.length){toast(sheet.admin?'Выберите хотя бы одну позицию из меню':t('errOrderEmpty'));return;}
   if(sheet.admin){
@@ -1840,6 +1875,7 @@ document.addEventListener('input',function(e){
   if(e.target&&e.target.id==='adm-user-search'){state.adminUserQuery=e.target.value;schedule(true);}
   if(e.target&&e.target.id==='adm-menu-search'){state.adminMenuQuery=e.target.value;schedule(true);}
   if(e.target&&e.target.id==='osearch'&&sheet){sheet.f.q=e.target.value;filterOrderMenu();}
+  if(e.target&&e.target.id==='ord-user-q'&&sheet){filterOrderUsers();}
 });
 document.addEventListener('change',function(e){
   var el=e.target;if(!el||!el.getAttribute)return;
