@@ -202,7 +202,7 @@ h1,h2,h3,p{margin:0}
 .ord-items{margin:8px 0 0;padding-left:0;list-style:none;font-size:15px}
 .ord-items li{display:flex;gap:8px}
 .ord-items li span:last-child{margin-left:auto;color:var(--muted);white-space:nowrap}
-.order-cta{width:100%;margin-top:14px}
+.order-cta{display:block;width:auto;margin:12px auto 4px;min-height:40px;padding:9px 22px;font-size:15px}
 .adm-thumb{display:block;max-height:70px;max-width:100%;border-radius:10px;border:1px solid var(--line);margin:0 0 8px}
 
 /* ---- invites ---- */
@@ -812,7 +812,7 @@ function cafeView(){
       (avs?'<div class="zc-avs">'+avs+'</div>':'')+
     '</button>';
   }).join('');
-  return '<button class="btn main big order-cta" style="margin-top:4px" data-a="open-order">'+t('btnMakeOrder')+'</button>'+venueCardView()+wallView()+
+  return venueCardView()+'<button class="btn main order-cta" data-a="open-order">'+t('btnMakeOrder')+'</button>'+wallView()+
     '<div class="wall-h"><h2>🍵 '+esc(t('whereTitle'))+'</h2></div>'+
     hero+'<div style="margin-top:2px">'+cards+'</div><div class="legend" style="margin-top:14px">'+legend+'</div>'+hint;
 }
