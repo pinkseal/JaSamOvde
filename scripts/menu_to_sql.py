@@ -72,14 +72,14 @@ def main(path):
         codes.append(code)
         values.append('(%s, %s, %s, %s, %d, %s, %d)' % (
             q(code), q(name), q(' '.join(group.split())), q(cat), int(round(float(price or 0))), q(kind(cat, group, name)), sort))
-    print('-- Меню из кассы: %d позиций. Две команды: сначала INSERT (до первой «;»), потом UPDATE.' % len(values))
+    print('-- Меню из кассы: %d позиций. Две команды: сначала INSERT (до первой «;»), потом DELETE.' % len(values))
     print('INSERT INTO menu_items (code, name, group_name, category, price, kind, sort) VALUES')
     print(',\n'.join(values))
     print('ON CONFLICT (code) DO UPDATE SET name = EXCLUDED.name, group_name = EXCLUDED.group_name,')
     print('  category = EXCLUDED.category, price = EXCLUDED.price, sort = EXCLUDED.sort, visible = true;')
     print()
-    print('-- Скрыть позиции, которых больше нет в таблице из кассы:')
-    print('UPDATE menu_items SET visible = false WHERE code NOT IN (%s);' % ', '.join(q(c) for c in codes))
+    print('-- Удалить позиции, которых больше нет в таблице из кассы (старые заказы не меняются: состав хранится в самом заказе):')
+    print('DELETE FROM menu_items WHERE code NOT IN (%s);' % ', '.join(q(c) for c in codes))
 
 
 if __name__ == '__main__':
