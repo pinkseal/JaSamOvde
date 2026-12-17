@@ -3,7 +3,7 @@ import { getSession } from '../../../lib/session';
 import { requireAdmin, logActivity } from '../../../lib/activity';
 import { cleanId, newId } from '../../../lib/ids';
 import { friendlyDbError } from '../../../lib/dbhint';
-import { cleanNote, markOrderPaid } from '../../../lib/orders';
+import { cleanNote, markOrderPaid, purgeOldOrders } from '../../../lib/orders';
 import { buildOrderItems } from '../../../lib/menu';
 
 // Путь заказа: new (пришёл из приложения) → «Принять» → queued (общая очередь на готовку) → «Готово» → done.
@@ -17,6 +17,7 @@ export default async function handler(req, res) {
 
     // ?view=active (новые + очередь) | history (готовые, отклонённые, отменённые)
     if (req.method === 'GET') {
+      await purgeOldOrders();
       var history = req.query.view === 'history';
       var rows = history
         ? await sql`

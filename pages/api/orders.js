@@ -3,7 +3,7 @@ import { getSession } from '../../lib/session';
 import { newId } from '../../lib/ids';
 import { logActivity } from '../../lib/activity';
 import { friendlyDbError } from '../../lib/dbhint';
-import { cleanNote, MAX_OPEN_PER_GUEST } from '../../lib/orders';
+import { cleanNote, MAX_OPEN_PER_GUEST, purgeOldOrders } from '../../lib/orders';
 import { buildOrderItems } from '../../lib/menu';
 
 // Заказы гостя: посмотреть свои, оформить новый, отменить ещё не оплаченный.
@@ -14,6 +14,7 @@ export default async function handler(req, res) {
     var uid = session.uid;
 
     if (req.method === 'GET') {
+      await purgeOldOrders();
       var rows = await sql`
         SELECT id, cups, teapots, note, items, total, status, created_at, accepted_at, paid_at
         FROM orders WHERE account_id = ${uid}
