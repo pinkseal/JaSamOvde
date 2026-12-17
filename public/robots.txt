@@ -1,0 +1,7 @@
+# Seal&Tea · Я здесь
+# Поисковики и ИИ-боты могут читать публичную страницу; API (данные гостей, админка) закрыт.
+User-agent: *
+Allow: /
+Disallow: /api/
+
+Sitemap: https://www.sealkia.space/sitemap.xml
