@@ -2,7 +2,8 @@
 -- (Vercel → Storage → ваша база, или сразу в Neon → Query), КАЖДУЮ команду отдельно —
 -- некоторые SQL-консоли (в т.ч. Neon) не разрешают выполнять несколько команд за раз.
 -- Это полная схема для НОВОЙ базы. Если база уже существует — используйте migrate_admin.sql,
--- migrate_v2.sql и migrate_v3.sql вместо этого файла.
+-- migrate_v2.sql, migrate_v3.sql и migrate_v4.sql вместо этого файла.
+-- Меню из кассы загружается отдельно: migrate_v4_menu.sql.
 
 CREATE TABLE IF NOT EXISTS accounts (
   id          text PRIMARY KEY,          -- нормализованный логин (латиница/цифры/._-)
@@ -70,7 +71,9 @@ CREATE TABLE IF NOT EXISTS orders (
   guest_name  text NOT NULL,             -- логин гостя или имя, которое ввёл администратор
   cups        integer NOT NULL DEFAULT 0,
   teapots     integer NOT NULL DEFAULT 0,
-  note        text NOT NULL DEFAULT '',  -- что именно заказали (сорт чая и т.п.)
+  note        text NOT NULL DEFAULT '',  -- комментарий к заказу
+  items       jsonb NOT NULL DEFAULT '[]'::jsonb, -- позиции из меню: [{code, name, qty, price, kind}]
+  total       integer NOT NULL DEFAULT 0, -- сумма в динарах
   status      text NOT NULL DEFAULT 'new', -- 'new' (ждёт решения) | 'queued' (в очереди на готовку) | 'done' (готов) | 'rejected' | 'cancelled'
   source      text NOT NULL DEFAULT 'guest', -- 'guest' (из приложения) | 'admin' (за стойкой)
   created_at  timestamptz NOT NULL DEFAULT now(),
@@ -102,4 +105,15 @@ CREATE TABLE IF NOT EXISTS event_signups (
   account_id  text NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
   created_at  timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (event_id, account_id)
+);
+
+CREATE TABLE IF NOT EXISTS menu_items (
+  code        text PRIMARY KEY,          -- код товара в кассе (Šifra)
+  name        text NOT NULL,
+  group_name  text NOT NULL DEFAULT '',  -- группа в кассе (Naziv grupe)
+  category    text NOT NULL,             -- 'drinks' | 'desserts' | 'loose' (рассыпной чай)
+  price       integer NOT NULL DEFAULT 0, -- цена в динарах
+  kind        text NOT NULL DEFAULT 'none', -- что засчитывается в карту: 'cup' | 'teapot' | 'none'
+  visible     boolean NOT NULL DEFAULT true,
+  sort        integer NOT NULL DEFAULT 0
 );

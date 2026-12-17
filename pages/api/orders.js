@@ -3,7 +3,8 @@ import { getSession } from '../../lib/session';
 import { newId } from '../../lib/ids';
 import { logActivity } from '../../lib/activity';
 import { friendlyDbError } from '../../lib/dbhint';
-import { parseQty, cleanNote, MAX_OPEN_PER_GUEST } from '../../lib/orders';
+import { cleanNote, MAX_OPEN_PER_GUEST } from '../../lib/orders';
+import { buildOrderItems } from '../../lib/menu';
 
 // Заказы гостя: посмотреть свои, оформить новый, отменить ещё не оплаченный.
 export default async function handler(req, res) {
@@ -14,7 +15,7 @@ export default async function handler(req, res) {
 
     if (req.method === 'GET') {
       var rows = await sql`
-        SELECT id, cups, teapots, note, status, created_at, accepted_at, paid_at
+        SELECT id, cups, teapots, note, items, total, status, created_at, accepted_at, paid_at
         FROM orders WHERE account_id = ${uid}
         ORDER BY created_at DESC LIMIT 20
       `;
@@ -23,10 +24,11 @@ export default async function handler(req, res) {
 
     if (req.method === 'POST') {
       var body = req.body || {};
-      var cups = parseQty(body.cups);
-      var teapots = parseQty(body.teapots);
+      var built = await buildOrderItems(body.items);
+      if (built.error) return res.status(400).json({ error: built.error });
       var note = cleanNote(body.note);
-      if (cups + teapots === 0) return res.status(400).json({ error: 'Выберите хотя бы одну чашку или чайник' });
+      if (!built.items.length) return res.status(400).json({ error: 'Выберите хотя бы одну позицию из меню' });
+      var cups = built.cups, teapots = built.teapots;
 
       var open = await sql`SELECT count(*)::int AS n FROM orders WHERE account_id = ${uid} AND status = 'new'`;
       if (open[0] && open[0].n >= MAX_OPEN_PER_GUEST) {
@@ -38,8 +40,8 @@ export default async function handler(req, res) {
 
       var id = newId('o');
       await sql`
-        INSERT INTO orders (id, account_id, guest_name, cups, teapots, note, status, source, created_at)
-        VALUES (${id}, ${uid}, ${acc[0].username}, ${cups}, ${teapots}, ${note}, 'new', 'guest', now())
+        INSERT INTO orders (id, account_id, guest_name, cups, teapots, note, items, total, status, source, created_at)
+        VALUES (${id}, ${uid}, ${acc[0].username}, ${cups}, ${teapots}, ${note}, ${JSON.stringify(built.items)}::jsonb, ${built.total}, 'new', 'guest', now())
       `;
       await logActivity(uid, 'order', 'new:' + cups + '/' + teapots);
       return res.status(200).json({ id: id });

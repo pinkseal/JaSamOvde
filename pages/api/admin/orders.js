@@ -3,7 +3,8 @@ import { getSession } from '../../../lib/session';
 import { requireAdmin, logActivity } from '../../../lib/activity';
 import { cleanId, newId } from '../../../lib/ids';
 import { friendlyDbError } from '../../../lib/dbhint';
-import { parseQty, cleanNote, markOrderPaid } from '../../../lib/orders';
+import { cleanNote, markOrderPaid } from '../../../lib/orders';
+import { buildOrderItems } from '../../../lib/menu';
 
 // Путь заказа: new (пришёл из приложения) → «Принять» → queued (общая очередь на готовку) → «Готово» → done.
 // «Не принимать» → rejected. Оплата отмечается отдельно, в любой момент до или после готовности,
@@ -37,10 +38,11 @@ export default async function handler(req, res) {
       var body = req.body || {};
       var accountId = body.accountId ? cleanId(body.accountId) : null;
       var guestName = String(body.guestName || '').trim().slice(0, 60);
-      var cups = parseQty(body.cups);
-      var teapots = parseQty(body.teapots);
+      var built = await buildOrderItems(body.items);
+      if (built.error) return res.status(400).json({ error: built.error });
       var note = cleanNote(body.note);
-      if (cups + teapots === 0) return res.status(400).json({ error: 'Укажите хотя бы одну чашку или чайник' });
+      if (!built.items.length) return res.status(400).json({ error: 'Выберите хотя бы одну позицию из меню' });
+      var cups = built.cups, teapots = built.teapots;
       if (accountId) {
         var acc = await sql`SELECT username FROM accounts WHERE id = ${accountId}`;
         if (!acc[0]) return res.status(404).json({ error: 'Такой кабинет не найден' });
@@ -50,8 +52,8 @@ export default async function handler(req, res) {
       }
       var id = newId('o');
       await sql`
-        INSERT INTO orders (id, account_id, guest_name, cups, teapots, note, status, source, created_at, accepted_at)
-        VALUES (${id}, ${accountId}, ${guestName}, ${cups}, ${teapots}, ${note}, 'queued', 'admin', now(), now())
+        INSERT INTO orders (id, account_id, guest_name, cups, teapots, note, items, total, status, source, created_at, accepted_at)
+        VALUES (${id}, ${accountId}, ${guestName}, ${cups}, ${teapots}, ${note}, ${JSON.stringify(built.items)}::jsonb, ${built.total}, 'queued', 'admin', now(), now())
       `;
       var paid = null;
       if (body.paid === true) paid = await markOrderPaid(id, session.uid);

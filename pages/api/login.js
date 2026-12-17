@@ -32,6 +32,8 @@ export default async function handler(req, res) {
       nick: acc.nick,
       emoji: acc.emoji,
       loyalty: acc.loyalty,
+      teapots: acc.teapots,
+      is_admin: !!acc.is_admin,
     });
   } catch (e) {
     console.error('login error', e);

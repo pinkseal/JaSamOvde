@@ -175,6 +175,21 @@ h1,h2,h3,p{margin:0}
 .ord-q{width:28px;height:28px;flex:none;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font-weight:700;font-size:13px}
 .adm-sec{font-family:var(--display);font-size:16px;letter-spacing:-.01em;margin:18px 2px 0}
 .login-ev{background:var(--mint-tint);color:var(--ink);border:2px solid var(--mint);border-radius:16px;padding:10px 12px;margin-top:14px;font-size:14px;text-align:left}
+.mi-group{font-family:var(--display);font-size:15px;letter-spacing:-.01em;margin:16px 0 4px;color:var(--muted)}
+.mi{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.mi .nm{flex:1;min-width:0;font-size:15px;line-height:1.25}
+.mi .nm small{display:block;color:var(--muted);font-size:12.5px}
+.mi .q{min-width:22px;text-align:center;font-weight:700}
+.mi .btn.small,.panel .mi .btn.line{width:auto;flex:none;margin-top:0;min-height:36px;min-width:40px;padding:6px 12px}
+.mi.on{background:var(--mint-tint);border-radius:12px;padding-left:8px;padding-right:8px}
+.mi.off .nm{opacity:.45}
+.ord-foot{position:sticky;bottom:calc(-22px - env(safe-area-inset-bottom,0px));background:var(--card);padding:12px 0 calc(22px + env(safe-area-inset-bottom,0px));margin-top:10px;border-top:1px solid var(--line)}
+.ord-sum{font-weight:700;margin-bottom:8px}
+.ord-foot .row .btn.line{width:auto;margin-top:0}
+.ord-items{margin:8px 0 0;padding-left:0;list-style:none;font-size:15px}
+.ord-items li{display:flex;gap:8px}
+.ord-items li span:last-child{margin-left:auto;color:var(--muted);white-space:nowrap}
+.order-cta{width:100%;margin-top:14px}
 .adm-thumb{display:block;max-height:70px;max-width:100%;border-radius:10px;border:1px solid var(--line);margin:0 0 8px}
 
 /* ---- invites ---- */
@@ -354,9 +369,9 @@ var STRINGS={
     errLoginFail:'Не получилось войти. Попробуйте ещё раз.', errTooBig:'Файл слишком большой',
     ordersTitle:'Ваши заказы', btnOrder:'Заказать', ordersEmpty:'Закажите чай прямо отсюда — бариста увидит заказ, а после оплаты чашки и чайники сами появятся в вашем кабинете.',
     orderSheetTitle:'Новый заказ', orderLead:'После оплаты чашки и чайники автоматически засчитаются в ваш кабинет.',
-    orderCups:'☕ Чашки', orderPots:'🫖 Чайники', orderNoteLbl:'Что заказываете', orderNotePh:'Например: Да Хун Пао, без сахара', btnSendOrder:'Отправить заказ',
+    orderCups:'☕ Чашки', orderPots:'🫖 Чайники', orderNoteLbl:'Комментарий', orderNotePh:'Например: без сахара, принести в подвал', btnSendOrder:'Отправить заказ',
     ordNew:'Ждёт подтверждения', ordQueued:'Принят, готовится', ordDone:'Готов', ordRejected:'Не принят', ordPaid:'Оплачен', ordCancelled:'Отменён', btnCancelOrder:'Отменить',
-    toastOrderSent:'Заказ отправлен бариста', toastOrderCancelled:'Заказ отменён', errOrderEmpty:'Выберите хотя бы одну чашку или чайник',
+    toastOrderSent:'Заказ отправлен бариста', toastOrderCancelled:'Заказ отменён', errOrderEmpty:'Выберите хотя бы одну позицию из меню',
     errOrderMany:'У вас уже несколько заказов ждут оплаты', errOrderLate:'Этот заказ уже нельзя отменить',
     cupsShort:'чаш.', potsShort:'чайн.',
     orderFree:'🎁 У вас есть бесплатный напиток — бариста учтёт его при оплате.',
@@ -372,7 +387,10 @@ var STRINGS={
     toastEventSent:'Эвент отправлен на одобрение', toastSigned:'Вы записаны', toastUnsigned:'Запись отменена', toastLinkCopied:'Ссылка скопирована', toastEventDeleted:'Эвент удалён',
     errEventTitle:'Укажите название эвента', errLink:'Ссылка должна начинаться с http:// или https://',
     errSignupLate:'На этот эвент уже нельзя записаться', errEventMany:'У вас уже несколько эвентов ждут одобрения',
-    loginEvent:'Войдите или создайте кабинет, чтобы записаться на эвент:', statEvents:'эвентов'
+    loginEvent:'Войдите или создайте кабинет, чтобы записаться на эвент:', statEvents:'эвентов',
+    btnMakeOrder:'☕ Сделать заказ', catDrinks:'Напитки', catDesserts:'Десерты', catLoose:'Рассыпной чай',
+    menuSearchPh:'Найти в меню…', menuNone:'Меню пока не загружено — напишите заказ в комментарии.', orderSum:'{n} поз. · {sum} дин.',
+    errMenuChanged:'Некоторых позиций уже нет в меню. Обновите страницу.', cur:'дин.', guestModeBack:'Админка'
   },
   sr:{
     tagline:'Ja sam ovde', loginTag:'Lični nalog Seal&Tea', sections:'Sekcije',
@@ -421,9 +439,9 @@ var STRINGS={
     errLoginFail:'Prijava nije uspela. Pokušajte ponovo.', errTooBig:'Fajl je prevelik',
     ordersTitle:'Vaše porudžbine', btnOrder:'Poruči', ordersEmpty:'Poručite čaj odavde — barista će videti porudžbinu, a posle plaćanja šolje i čajnici će se sami pojaviti u vašem nalogu.',
     orderSheetTitle:'Nova porudžbina', orderLead:'Posle plaćanja šolje i čajnici se automatski upisuju u vaš nalog.',
-    orderCups:'☕ Šolje', orderPots:'🫖 Čajnici', orderNoteLbl:'Šta poručujete', orderNotePh:'Na primer: Da Hong Pao, bez šećera', btnSendOrder:'Pošalji porudžbinu',
+    orderCups:'☕ Šolje', orderPots:'🫖 Čajnici', orderNoteLbl:'Komentar', orderNotePh:'Na primer: bez šećera, doneti u podrum', btnSendOrder:'Pošalji porudžbinu',
     ordNew:'Čeka potvrdu', ordQueued:'Prihvaćeno, sprema se', ordDone:'Spremno', ordRejected:'Nije prihvaćeno', ordPaid:'Plaćeno', ordCancelled:'Otkazano', btnCancelOrder:'Otkaži',
-    toastOrderSent:'Porudžbina je poslata baristi', toastOrderCancelled:'Porudžbina je otkazana', errOrderEmpty:'Izaberite bar jednu šolju ili čajnik',
+    toastOrderSent:'Porudžbina je poslata baristi', toastOrderCancelled:'Porudžbina je otkazana', errOrderEmpty:'Izaberite bar jednu stavku iz menija',
     errOrderMany:'Već imate nekoliko porudžbina koje čekaju plaćanje', errOrderLate:'Ova porudžbina se više ne može otkazati',
     cupsShort:'šolja', potsShort:'čajn.',
     orderFree:'🎁 Imate besplatno piće — barista će ga uračunati pri plaćanju.',
@@ -439,7 +457,10 @@ var STRINGS={
     toastEventSent:'Događaj je poslat na odobrenje', toastSigned:'Prijavljeni ste', toastUnsigned:'Prijava je otkazana', toastLinkCopied:'Link je kopiran', toastEventDeleted:'Događaj je obrisan',
     errEventTitle:'Unesite naziv događaja', errLink:'Link mora počinjati sa http:// ili https://',
     errSignupLate:'Na ovaj događaj više nije moguće prijaviti se', errEventMany:'Već imate nekoliko događaja koji čekaju odobrenje',
-    loginEvent:'Prijavite se ili napravite nalog da biste se prijavili na događaj:', statEvents:'događaja'
+    loginEvent:'Prijavite se ili napravite nalog da biste se prijavili na događaj:', statEvents:'događaja',
+    btnMakeOrder:'☕ Poruči', catDrinks:'Pića', catDesserts:'Slatkiši', catLoose:'Rinfuzni čaj',
+    menuSearchPh:'Pretraži meni…', menuNone:'Meni još nije učitan — napišite porudžbinu u komentaru.', orderSum:'{n} stavki · {sum} din.',
+    errMenuChanged:'Neke stavke više nisu u meniju. Osvežite stranicu.', cur:'din.', guestModeBack:'Admin'
   }
 };
 var SERVER_ERR={
@@ -451,7 +472,8 @@ var SERVER_ERR={
   'Введите логин и пароль':'errEnter',
   'Что-то пошло не так':'errGeneric',
   'Добавьте текст приглашения':'errInviteText',
-  'Выберите хотя бы одну чашку или чайник':'errOrderEmpty',
+  'Выберите хотя бы одну позицию из меню':'errOrderEmpty',
+  'Некоторых позиций уже нет в меню. Обновите страницу.':'errMenuChanged',
   'У вас уже несколько заказов ждут оплаты':'errOrderMany',
   'Этот заказ уже нельзя отменить':'errOrderLate',
   'Укажите название эвента':'errEventTitle',
@@ -544,6 +566,9 @@ var apiStore={
   adminDrink:function(id,kind,delta){return api('/api/admin/drinks',{method:'POST',body:JSON.stringify({id:id,kind:kind,delta:delta})});},
   adminDeleteUser:function(id){return api('/api/admin/users?id='+encodeURIComponent(id),{method:'DELETE'});},
   myOrders:function(){return api('/api/orders');},
+  menu:function(){return api('/api/menu');},
+  adminMenu:function(){return api('/api/admin/menu');},
+  adminMenuSet:function(p){return api('/api/admin/menu',{method:'PUT',body:JSON.stringify(p)});},
   createOrder:function(o){return api('/api/orders',{method:'POST',body:JSON.stringify(o)});},
   cancelOrder:function(id){return api('/api/orders?id='+encodeURIComponent(id),{method:'DELETE'});},
   adminOrders:function(view){return api('/api/admin/orders?view='+encodeURIComponent(view));},
@@ -563,7 +588,7 @@ var apiStore={
 
 /* ---------- Состояние ---------- */
 var $app=document.getElementById('app'),$sheet=document.getElementById('sheet'),$toast=document.getElementById('toast');
-var state={screen:'boot',tab:'cafe',authMode:'login',uid:null,username:null,me:null,loyalty:0,teapots:0,isAdmin:false,lang:(lsGet('yz_lang')||'ru'),presence:[],invites:[],comments:[],announcements:[],settings:{},adminUsers:[],adminActivity:[],adminDate:todayStr(),adminAnnouncements:[],adminTab:'orders',myOrders:[],adminOrders:[],adminOrderView:'active',adminNewOrders:0,events:[],adminEvents:[],deepEvent:null,deepEventInfo:null,focusEvent:null,lastSeenEvents:(Number(lsGet('yz_seen_events'))||0),adminUserQuery:'',menuOpen:false,wallAll:false,lastSeenInvites:(Number(lsGet('yz_seen_invites'))||0),loginErr:'',loginBusy:false};
+var state={screen:'boot',tab:'cafe',authMode:'login',uid:null,username:null,me:null,loyalty:0,teapots:0,isAdmin:false,lang:(lsGet('yz_lang')||'ru'),presence:[],invites:[],comments:[],announcements:[],settings:{},adminUsers:[],adminActivity:[],adminDate:todayStr(),adminAnnouncements:[],adminTab:'orders',myOrders:[],menu:null,adminMenu:[],adminMenuQuery:'',adminMenuCat:'drinks',guestMode:false,adminSet:'venue',adminOrders:[],adminOrderView:'active',adminNewOrders:0,events:[],adminEvents:[],deepEvent:null,deepEventInfo:null,focusEvent:null,lastSeenEvents:(Number(lsGet('yz_seen_events'))||0),adminUserQuery:'',menuOpen:false,wallAll:false,lastSeenInvites:(Number(lsGet('yz_seen_invites'))||0),loginErr:'',loginBusy:false};
 var sheet=null,lastFocus=null,raf=0,forceRender=false,visBound=false,toastT=0,polls=[];
 
 function people(){var t=Date.now();return state.presence.filter(function(p){return ZB[p.zone]&&t-toMillis(p.at)<6*H;});}
@@ -579,6 +604,9 @@ var ICONS={
   inv:'<svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>',
   me:'<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4.5 4-6 8-6s7 1.5 8 6"/></svg>',
   ev:'<svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>',
+  orders:'<svg viewBox="0 0 24 24"><path d="M5 8h12v5a6 6 0 0 1-12 0z"/><path d="M17 9h1.5a2.5 2.5 0 0 1 0 5H17"/><path d="M8 3v2M11 3v2M14 3v2"/></svg>',
+  users:'<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.8 3.4-5.5 6.5-5.5s5.7 1.7 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5c2 .6 3.2 2.3 3.6 5.5"/></svg>',
+  gear:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>',
   admin:'<svg viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/><path d="M9 12l2 2 4-4"/></svg>'
 };
 
@@ -635,14 +663,18 @@ function render(){
   var n=people().length;
   if(state.tab==='events'){var newest=approvedEvents().reduce(function(m,e){return Math.max(m,toMillis(e.created_at)||0);},0);if(newest>state.lastSeenEvents){state.lastSeenEvents=newest;lsSet('yz_seen_events',String(newest));}}
   var ne=approvedEvents().filter(function(e){return !e.signed&&toMillis(e.created_at)>(state.lastSeenEvents||0);}).length;
-  var body=state.tab==='cafe'?cafeView():state.tab==='events'?eventsView():state.tab==='admin'?adminView():profileView();
+  var adminViews={'a-orders':adminOrdersView,'a-events':adminEventsView,'a-users':adminUsersView,'a-settings':adminSettingsHub};
+  var body=adminViews[state.tab]&&state.isAdmin?adminViews[state.tab]():state.tab==='cafe'?cafeView():state.tab==='events'?eventsView():profileView();
   $app.innerHTML=
     '<header class="top"><div class="brand"><img src="'+LOGO_ICON+'" alt=""><div class="brand-txt"><span class="brand-t">Seal&amp;Tea</span><span class="brand-s">'+t('tagline')+'</span></div></div>'+
     '<div class="row" style="margin:0;gap:8px;align-items:center">'+langSwitch()+'<div class="pill">'+t('inHall')+': '+n+'</div></div></header>'+
     '<main class="scroll" id="main">'+body+'</main>'+
     '<nav class="tabs" aria-label="'+esc(t('sections'))+'">'+
-      tab('cafe',t('tabCafe'),ICONS.cafe,0)+tab('events',t('tabEvents'),ICONS.ev,ne)+tab('me',t('tabProfile'),ICONS.me,(hasFreeCup()||hasFreePot())?'🎁':0)+
-      (state.isAdmin?tab('admin','Админ',ICONS.admin,(state.adminNewOrders||0)+adminPendingEvents().length):'')+
+      ((state.isAdmin&&!state.guestMode)?
+        tab('a-orders','Заказы',ICONS.orders,state.adminNewOrders||0)+tab('a-events','Эвенты',ICONS.ev,adminPendingEvents().length)+
+        tab('a-users','Гости',ICONS.users,0)+tab('a-settings','Настройки',ICONS.gear,0):
+        tab('cafe',t('tabCafe'),ICONS.cafe,0)+tab('events',t('tabEvents'),ICONS.ev,ne)+tab('me',t('tabProfile'),ICONS.me,(hasFreeCup()||hasFreePot())?'🎁':0)+
+        (state.isAdmin?tab('a-orders',t('guestModeBack'),ICONS.admin,(state.adminNewOrders||0)+adminPendingEvents().length):''))+
     '</nav>';
   var m=document.getElementById('main');if(m)m.scrollTop=top;
   restoreForm(cap);
@@ -697,15 +729,16 @@ function doAuth(){
   });
 }
 function afterLogin(){
-  state.loginBusy=false;state.screen='app';state.tab='cafe';
-  if(state.deepEvent){state.tab='events';state.focusEvent=state.deepEvent;state.deepEvent=null;state.deepEventInfo=null;}
+  state.loginBusy=false;state.screen='app';state.tab=state.isAdmin?'a-orders':'cafe';state.guestMode=false;
+  if(state.deepEvent){state.tab='events';state.guestMode=state.isAdmin;state.focusEvent=state.deepEvent;state.deepEvent=null;state.deepEventInfo=null;}
   subscribe();
+  if(state.isAdmin)loadAdmin();
   render();
 }
 function logout(){
   polls.forEach(function(id){clearInterval(id);});polls=[];
   apiStore.logout().catch(function(){});
-  state.uid=null;state.username=null;state.me=null;state.loyalty=0;state.isAdmin=false;state.presence=[];state.invites=[];state.comments=[];state.adminUsers=[];state.adminActivity=[];state.myOrders=[];state.adminOrders=[];state.adminNewOrders=0;state.teapots=0;state.events=[];state.adminEvents=[];
+  state.uid=null;state.username=null;state.me=null;state.loyalty=0;state.isAdmin=false;state.presence=[];state.invites=[];state.comments=[];state.adminUsers=[];state.adminActivity=[];state.myOrders=[];state.adminOrders=[];state.adminNewOrders=0;state.teapots=0;state.events=[];state.adminEvents=[];state.guestMode=false;state.menu=null;state.adminMenu=[];
   state.screen='login';state.authMode='login';state.loginErr='';render();
 }
 
@@ -839,13 +872,6 @@ function actLabel(row){
   if(row.kind==='event_signup'){return name+' записался(-ась) на эвент «'+esc(row.detail||'')+'»';}
   return name+' · '+esc(row.kind);
 }
-function adminSubtabs(){
-  var pe=adminPendingEvents().length;
-  var tabs=[['orders','Заказы'+(state.adminNewOrders?' ('+state.adminNewOrders+')':'')],['events','Эвенты'+(pe?' ('+pe+')':'')],['users','Гости'],['map','Карта'],['wall','Стена'],['settings','Заведение'],['log','События']];
-  return '<div class="adm-subnav">'+tabs.map(function(tb){
-    return '<button class="adm-subtab'+(state.adminTab===tb[0]?' on':'')+'" data-a="admin-subtab" data-tab="'+tb[0]+'">'+tb[1]+'</button>';
-  }).join('')+'</div>';
-}
 function adminUsersView(){
   var q=(state.adminUserQuery||'').trim().toLowerCase();
   var all=state.adminUsers.slice().sort(function(a,b){return a.username<b.username?-1:1;});
@@ -943,6 +969,13 @@ function adminLogView(){
     '<div class="card">'+actsHtml+'</div>';
 }
 function fmtOrderTime(v){var d=new Date(toMillis(v));return d.getDate()+' '+MONTHS[d.getMonth()]+', '+pad(d.getHours())+':'+pad(d.getMinutes());}
+function orderItemsHtml(o){
+  var items=o.items||[];
+  if(!items.length)return '';
+  return '<ul class="ord-items">'+items.map(function(it){return '<li><span>'+it.qty+' ×</span><span>'+esc(it.name)+'</span><span>'+(it.qty*it.price)+'</span></li>';}).join('')+
+    (o.total?'<li><span>Σ</span><span></span><span><b>'+o.total+' '+esc(t('cur'))+'</b></span></li>':'')+'</ul>';
+}
+function orderQtyHtml(o){return (o.cups?'☕ '+o.cups:'')+(o.cups&&o.teapots?' · ':'')+(o.teapots?'🫖 '+o.teapots:'');}
 function freeTags(l,tp){
   return (Number(l)>=CUP_GOAL?'<span class="free-tag">🎁 бесплатная чашка</span>':'')+(Number(tp)>=TEAPOT_GOAL?'<span class="free-tag">🎁 бесплатный чайник</span>':'');
 }
@@ -967,7 +1000,7 @@ function adminOrderRow(o,num){
   if(o.status==='done'&&!o.paid_at)b.push('<button class="btn line small" data-a="admin-order" data-act="paid" data-id="'+esc(o.id)+'">💳 Оплачен</button>');
   return '<div class="ord"><div class="ord-top">'+lead+
     '<div style="min-width:0"><b>'+who+'</b><span class="m">'+esc(meta)+'</span>'+(tags||free?'<div>'+tags+free+'</div>':'')+'</div>'+
-    '<div class="ord-qty">'+(o.cups?'☕ '+o.cups:'')+(o.cups&&o.teapots?' · ':'')+(o.teapots?'🫖 '+o.teapots:'')+'</div></div>'+
+    '<div class="ord-qty">'+orderQtyHtml(o)+'</div></div>'+orderItemsHtml(o)+
     (o.note?'<p class="ord-note">'+esc(o.note)+'</p>':'')+
     (b.length?'<div class="row" style="margin-top:10px">'+b.join('')+'</div>':'')+'</div>';
 }
@@ -987,22 +1020,9 @@ function adminOrdersView(){
       '<h3 class="adm-sec">Очередь на готовку</h3><div class="card" style="margin-top:6px">'+
       (queue.length?queue.map(function(o,i){return adminOrderRow(o,i+1);}).join(''):'<p class="hint">Очередь пуста.</p>')+'</div>';
   }
-  var users=state.adminUsers.slice().sort(function(a,b){return a.username<b.username?-1:1;});
-  var userOptions='<option value="">— гость без кабинета —</option>'+users.map(function(u){return '<option value="'+esc(u.id)+'">'+esc(u.nick)+' ('+esc(u.username)+')'+(u.loyalty>=CUP_GOAL||u.teapots>=TEAPOT_GOAL?' 🎁':'')+'</option>';}).join('');
-  return '<div class="sec"><h2>Заказы</h2></div>'+
+  return '<div class="sec"><h2>Заказы</h2><button class="btn main" data-a="admin-order-new">+ Новый заказ</button></div>'+
     '<p class="hint" style="margin-top:4px">Принятые заказы попадают в общую очередь на готовку. «Оплачен» сразу зачисляет чашки и чайники в кабинет гостя. 🎁 — у гостя есть бесплатный напиток.</p>'+
-    nav+body+
-    '<div class="card"><h2 style="font-family:var(--display);font-size:18px;letter-spacing:-.02em">Заказ за стойкой</h2>'+
-    '<p class="hint" style="margin-top:4px">Сразу попадает в очередь.</p>'+
-    '<div class="fl"><label for="adm-ord-user">Гость</label></div>'+
-    '<select class="inp" id="adm-ord-user">'+userOptions+'</select>'+
-    '<input class="inp" id="adm-ord-name" maxlength="60" placeholder="Имя, если гость без кабинета" style="margin-top:8px">'+
-    '<div class="two" style="margin-top:8px">'+
-      '<div><label for="adm-ord-cups" style="font-size:13px;color:var(--muted)">☕ Чашки</label><input class="inp" id="adm-ord-cups" type="number" min="0" max="20" inputmode="numeric" value="0"></div>'+
-      '<div><label for="adm-ord-pots" style="font-size:13px;color:var(--muted)">🫖 Чайники</label><input class="inp" id="adm-ord-pots" type="number" min="0" max="20" inputmode="numeric" value="0"></div></div>'+
-    '<textarea class="tarea" id="adm-ord-note" maxlength="200" placeholder="Что заказали (необязательно)" style="margin-top:8px;min-height:60px"></textarea>'+
-    '<div class="row"><button class="btn main" data-a="admin-order-create" data-paid="1">В очередь, оплачен</button>'+
-    '<button class="btn line" data-a="admin-order-create" data-paid="0">В очередь, без оплаты</button></div></div>';
+    nav+body;
 }
 function adminEventCard(e){
   var author=e.created_by&&!e.author_is_admin?'<span class="m">предложил(а): '+esc(e.author_nick||'')+' ('+esc(e.author_username||'')+')</span>':'';
@@ -1034,10 +1054,45 @@ function adminEventsView(){
     '<h3 class="adm-sec">Ближайшие эвенты</h3>'+(appr.length?appr.map(adminEventCard).join(''):'<p class="hint">Пока нет ни одного эвента.</p>')+
     (rej.length?'<h3 class="adm-sec">Отклонённые</h3>'+rej.map(adminEventCard).join(''):'');
 }
-function adminView(){
-  return adminSubtabs()+({
-    orders:adminOrdersView, events:adminEventsView, users:adminUsersView, map:adminMapView, wall:adminWallView, settings:adminSettingsView, log:adminLogView
-  }[state.adminTab]||adminUsersView)();
+function adminSettingsHub(){
+  var tabs=[['venue','Заведение'],['wall','Стена'],['menu','Меню'],['map','Карта'],['log','Журнал'],['account','Аккаунт']];
+  var nav='<div class="adm-subnav">'+tabs.map(function(tb){
+    return '<button class="adm-subtab'+(state.adminSet===tb[0]?' on':'')+'" data-a="admin-set" data-tab="'+tb[0]+'">'+tb[1]+'</button>';
+  }).join('')+'</div>';
+  var views={venue:adminSettingsView,wall:adminWallView,menu:adminMenuView,map:adminMapView,log:adminLogView,account:adminAccountView};
+  return nav+(views[state.adminSet]||adminSettingsView)();
+}
+function adminAccountView(){
+  return '<div class="sec"><h2>Аккаунт</h2></div><div class="card">'+
+    '<p class="hint" style="margin-top:0">Вы вошли как <b>'+esc(state.username||'')+'</b> (администратор).</p>'+
+    '<button class="btn main big" data-a="guest-mode">Открыть приложение как гость</button>'+
+    '<p class="hint">Внизу появится вкладка «Админка», чтобы вернуться.</p>'+
+    '<button class="btn danger" style="margin-top:10px" data-a="logout">Выйти из кабинета</button></div>';
+}
+var KIND_LABEL={cup:'☕ чашка',teapot:'🫖 чайник',none:'— не в карту'};
+function adminMenuView(){
+  var all=state.adminMenu||[];
+  var q=(state.adminMenuQuery||'').trim().toLowerCase();
+  var cat=state.adminMenuCat;
+  var cats=[['drinks','Напитки'],['desserts','Десерты'],['loose','Рассыпной чай']];
+  var nav='<div class="adm-subnav" style="margin-top:10px">'+cats.map(function(c){
+    var n=all.filter(function(m){return m.category===c[0];}).length;
+    return '<button class="adm-subtab'+(cat===c[0]?' on':'')+'" data-a="admin-menu-cat" data-cat="'+c[0]+'">'+c[1]+' ('+n+')</button>';
+  }).join('')+'</div>';
+  var list=all.filter(function(m){return q?(m.name.toLowerCase().indexOf(q)!==-1||m.code===q):m.category===cat;});
+  var lastG=null,html='';
+  list.forEach(function(m){
+    if(m.group_name!==lastG){lastG=m.group_name;html+='<div class="mi-group">'+esc(groupName(m.group_name))+'</div>';}
+    html+='<div class="mi'+(m.visible?'':' off')+'"><div class="nm">'+esc(m.name)+'<small>'+m.price+' дин. · код '+esc(m.code)+'</small></div>'+
+      (m.category==='drinks'?'<select class="inp" style="width:auto;padding:6px 8px;font-size:13px" data-c="admin-menu-kind" data-code="'+esc(m.code)+'">'+
+        ['cup','teapot','none'].map(function(k){return '<option value="'+k+'"'+(m.kind===k?' selected':'')+'>'+KIND_LABEL[k]+'</option>';}).join('')+'</select>':'')+
+      '<button class="btn '+(m.visible?'line':'main')+' small" data-a="admin-menu-vis" data-code="'+esc(m.code)+'">'+(m.visible?'Скрыть':'Показать')+'</button></div>';
+  });
+  return '<div class="sec"><h2>Меню для заказов</h2></div>'+
+    '<p class="hint" style="margin-top:4px">Позиции загружены из кассы. Скрытые не видны гостям при заказе. У напитков можно выбрать, что засчитывается в карту: чашка или чайник.</p>'+
+    (all.length?'<input class="inp adm-search" id="adm-menu-search" type="search" placeholder="Искать по названию или коду…" value="'+esc(state.adminMenuQuery||'')+'">'+
+      (q?'':nav)+'<div class="card" style="margin-top:6px">'+(html||'<p class="hint">Ничего не нашлось.</p>')+'</div>':
+      '<div class="card"><p class="hint" style="margin-top:0">Меню пока пустое. Выполните migrate_v4.sql и migrate_v4_menu.sql в Neon (Query).</p></div>');
 }
 function moodItemsPlain(){return Object.keys(MOODS).map(function(k){return [k,MOODS[k].label];});}
 function loadAdmin(){
@@ -1064,7 +1119,8 @@ function profileView(){
   if(hasFreeCup()||hasFreePot()){
     free='<div class="free-card"><h2>'+t('freeTitle')+'</h2>'+(hasFreeCup()?'<p>☕ '+t('freeCup')+'</p>':'')+(hasFreePot()?'<p>🫖 '+t('freePot')+'</p>':'')+'<p style="opacity:.9">'+t('freeShow')+'</p></div>';
   }
-  return free+'<div class="card me-card"><div class="big-av">'+esc(state.me.emoji)+'</div><h2>'+esc(dispNick(state.me.nick))+'</h2>'+
+  var cta='<button class="btn main big order-cta" data-a="open-order">'+t('btnMakeOrder')+'</button>';
+  return free+cta+'<div class="card me-card"><div class="big-av">'+esc(state.me.emoji)+'</div><h2>'+esc(dispNick(state.me.nick))+'</h2>'+
     '<div class="uname">'+esc(t('cabinet'))+esc(state.username||'')+'</div>'+
     '<p>'+t('seenAs')+'</p>'+
     '<div class="row" style="justify-content:center"><button class="btn main" data-a="reroll">'+t('btnReroll')+'</button>'+
@@ -1082,6 +1138,10 @@ function profileView(){
     '<p class="mode">'+t('modeNote')+'</p></div>';
 }
 
+var GROUP_RU={'Čaj sa voćem':'Чай с фруктами','Čaj sa mlekom':'Чай с молоком','Čaj bez dodataka':'Чайные церемонии','Čajnik':'Чайники','Šolja':'Чашки',
+  'Hladan čaj':'Холодный чай','Kombuha':'Комбуча','Letnji meni':'Летнее меню','Zimski meni':'Зимнее меню','Haloween':'Хэллоуин','Posebno serviranje':'Особая подача',
+  'Dodaci':'Добавки','Slatkiše':'Десерты','Listovi čaj':'Рассыпной чай','Box Nova godina':'Новогодние боксы'};
+function groupName(g){return state.lang==='sr'?g:(GROUP_RU[g]||g);}
 function orderStatusLabel(st){return st==='queued'?t('ordQueued'):st==='done'||st==='paid'?t('ordDone'):st==='rejected'?t('ordRejected'):st==='cancelled'?t('ordCancelled'):t('ordNew');}
 function myOrdersCard(){
   var list=(state.myOrders||[]).slice(0,5);
@@ -1089,13 +1149,13 @@ function myOrdersCard(){
     var d=new Date(toMillis(o.created_at));
     return '<div class="ord"><div class="ord-top"><div><span class="ord-st '+esc(o.status)+'">'+esc(orderStatusLabel(o.status))+'</span>'+(o.paid_at?' <span class="ord-st paid">'+esc(t('ordPaid'))+'</span>':'')+
       '<span class="m" style="display:block;margin-top:4px">'+d.getDate()+' '+monthsFor()[d.getMonth()]+', '+pad(d.getHours())+':'+pad(d.getMinutes())+'</span></div>'+
-      '<div class="ord-qty">'+(o.cups?'☕ '+o.cups:'')+(o.cups&&o.teapots?' · ':'')+(o.teapots?'🫖 '+o.teapots:'')+'</div></div>'+
+      '<div class="ord-qty">'+orderQtyHtml(o)+'</div></div>'+orderItemsHtml(o)+
       (o.note?'<p class="ord-note">'+esc(o.note)+'</p>':'')+
       (o.status==='new'?'<button class="btn line small" style="margin-top:8px" data-a="cancel-order" data-id="'+esc(o.id)+'">'+t('btnCancelOrder')+'</button>':'')+
     '</div>';
   }).join('');
   return '<div class="card"><div class="loy-head" style="align-items:center"><h2>'+t('ordersTitle')+'</h2>'+
-    '<button class="btn main small" data-a="open-order">'+t('btnOrder')+'</button></div>'+
+    '<button class="btn line small" data-a="open-order">'+t('btnOrder')+'</button></div>'+
     (rows?'<div style="margin-top:8px">'+rows+'</div>':'<p class="loy-note">'+t('ordersEmpty')+'</p>')+'</div>';
 }
 
@@ -1116,7 +1176,7 @@ function openSheet(kind,opts){
   sheet={kind:kind,id:opts.id,nick:opts.nick,f:{}};
   if(kind==='checkin'){sheet.f={zone:opts.zone||(mine&&mine.zone)||'top',mood:(mine&&mine.mood)||'open'};}
   if(kind==='admin-event'){sheet.ev=opts.ev||null;}
-  if(kind==='order'){sheet.f={cups:1,teapots:0,note:''};}
+  if(kind==='order'){sheet.admin=!!opts.admin;sheet.f={cat:'drinks',cart:{},note:'',q:'',user:'',name:''};}
   renderSheet(true);
   var p=$sheet.querySelector('.panel');if(p)p.focus();
 }
@@ -1151,19 +1211,45 @@ function renderSheet(anim){
     inner='<h2>'+title+'</h2>'+eventFormHtml(sheet.ev,'ru')+
       '<button class="btn main big" data-a="admin-ev-save">'+(sheet.ev?'Сохранить':'Опубликовать')+'</button>';
   }else if(sheet.kind==='order'){
-    title=t('orderSheetTitle');
-    var stp=function(k,label){
-      return '<div class="stepper"><span class="lbl">'+label+'</span>'+
-        '<button type="button" class="btn line small" data-a="order-qty" data-k="'+k+'" data-d="-1" aria-label="−">−</button>'+
-        '<span class="val">'+sheet.f[k]+'</span>'+
-        '<button type="button" class="btn main small" data-a="order-qty" data-k="'+k+'" data-d="1" aria-label="+">+</button></div>';
-    };
-    inner='<h2>'+t('orderSheetTitle')+'</h2><p class="lead">'+t('orderLead')+'</p>'+
-      (hasFreeCup()||hasFreePot()?'<p class="lead" style="color:var(--coral);font-weight:700">'+t('orderFree')+'</p>':'')+
-      '<div class="fl"></div>'+stp('cups',t('orderCups'))+stp('teapots',t('orderPots'))+
-      '<div class="fl"><label for="onote">'+t('orderNoteLbl')+'</label></div>'+
-      '<textarea class="tarea" id="onote" maxlength="200" placeholder="'+esc(t('orderNotePh'))+'">'+esc(sheet.f.note||'')+'</textarea>'+
-      '<button class="btn main big" data-a="do-order">'+t('btnSendOrder')+'</button>';
+    title=sheet.admin?'Новый заказ':t('orderSheetTitle');
+    var ru=sheet.admin;
+    var menu=state.menu;
+    var top='';
+    if(sheet.admin){
+      var users=state.adminUsers.slice().sort(function(a,b){return a.username<b.username?-1:1;});
+      top='<div class="fl"><label for="ord-user">Гость</label></div><select class="inp" id="ord-user"><option value="">— гость без кабинета —</option>'+
+        users.map(function(u){return '<option value="'+esc(u.id)+'"'+(sheet.f.user===u.id?' selected':'')+'>'+esc(u.nick)+' ('+esc(u.username)+')'+(u.loyalty>=CUP_GOAL||u.teapots>=TEAPOT_GOAL?' 🎁':'')+'</option>';}).join('')+'</select>'+
+        '<input class="inp" id="ord-name" maxlength="60" placeholder="Имя, если гость без кабинета" style="margin-top:8px" value="'+esc(sheet.f.name||'')+'">';
+    }else if(hasFreeCup()||hasFreePot()){
+      top='<p class="lead" style="color:var(--coral);font-weight:700">'+t('orderFree')+'</p>';
+    }
+    var listHtml;
+    if(menu===null)listHtml='<p class="hint">…</p>';
+    else if(!menu.length)listHtml='<p class="hint">'+(ru?'Меню пока не загружено — опишите заказ в комментарии.':t('menuNone'))+'</p>';
+    else{
+      var cats=[['drinks',ru?'Напитки':t('catDrinks')],['desserts',ru?'Десерты':t('catDesserts')],['loose',ru?'Рассыпной чай':t('catLoose')]];
+      var catNav='<div class="adm-subnav" style="margin-top:12px">'+cats.map(function(c){
+        var n=menu.filter(function(m){return m.category===c[0]&&sheet.f.cart[m.code];}).reduce(function(a,m){return a+sheet.f.cart[m.code];},0);
+        return '<button type="button" class="adm-subtab'+(sheet.f.cat===c[0]?' on':'')+'" data-a="order-cat" data-cat="'+c[0]+'">'+c[1]+(n?' · '+n:'')+'</button>';
+      }).join('')+'</div>';
+      var lastG=null,rows='';
+      menu.filter(function(m){return m.category===sheet.f.cat;}).forEach(function(m){
+        if(m.group_name!==lastG){lastG=m.group_name;rows+='<div class="mi-group" data-g="'+esc(m.group_name)+'">'+esc(ru?GROUP_RU[m.group_name]||m.group_name:groupName(m.group_name))+'</div>';}
+        var q=sheet.f.cart[m.code]||0;
+        rows+='<div class="mi'+(q?' on':'')+'" data-mi="'+esc(m.code)+'" data-name="'+esc(m.name.toLowerCase())+'" data-grp="'+esc(m.group_name)+'">'+
+          '<div class="nm">'+esc(m.name)+'<small>'+m.price+' '+esc(ru?'дин.':t('cur'))+(m.kind==='cup'?' · ☕':m.kind==='teapot'?' · 🫖':'')+'</small></div>'+
+          '<button type="button" class="btn line small" data-a="order-item" data-code="'+esc(m.code)+'" data-d="-1" aria-label="−"'+(q?'':' style="visibility:hidden"')+'>−</button>'+
+          '<span class="q">'+(q||'')+'</span>'+
+          '<button type="button" class="btn main small" data-a="order-item" data-code="'+esc(m.code)+'" data-d="1" aria-label="+">+</button></div>';
+      });
+      listHtml='<input class="inp" id="osearch" type="search" placeholder="'+esc(ru?'Найти в меню…':t('menuSearchPh'))+'" value="'+esc(sheet.f.q||'')+'" style="margin-top:12px">'+catNav+'<div id="omenu">'+rows+'</div>';
+    }
+    inner='<h2>'+title+'</h2>'+top+listHtml+
+      '<div class="fl"><label for="onote">'+(ru?'Комментарий':t('orderNoteLbl'))+'</label></div>'+
+      '<textarea class="tarea" id="onote" maxlength="200" style="min-height:60px" placeholder="'+esc(ru?'Например: без сахара':t('orderNotePh'))+'">'+esc(sheet.f.note||'')+'</textarea>'+
+      '<div class="ord-foot"><div class="ord-sum" id="osum"></div>'+
+      (sheet.admin?'<div class="row" style="margin-top:0"><button class="btn main" data-a="do-order" data-paid="1">В очередь, оплачен</button><button class="btn line" data-a="do-order" data-paid="0">В очередь, без оплаты</button></div>':
+        '<button class="btn main big" style="margin-top:0" data-a="do-order">'+t('btnSendOrder')+'</button>')+'</div>';
   }else if(sheet.kind==='admin-password'){
     title='Новый пароль';
     inner='<h2>Новый пароль</h2><p class="lead">Для гостя: '+esc(sheet.nick||'')+'</p>'+
@@ -1182,6 +1268,7 @@ function renderSheet(anim){
   }
   $sheet.hidden=false;
   $sheet.innerHTML='<div class="scrim" data-a="close"></div><div class="panel'+(anim?' enter':'')+'" role="dialog" aria-modal="true" aria-label="'+esc(title)+'" tabindex="-1"><div class="grab"></div>'+inner+'</div>';
+  if(sheet.kind==='order'){filterOrderMenu();updateOrderSum();}
 }
 
 /* ---------- Действия ---------- */
@@ -1275,17 +1362,80 @@ function refreshAdminOrders(force){
     state.adminOrders=r.orders||[];state.adminNewOrders=r.newCount||0;schedule(force);
   }).catch(function(){});
 }
-function changeOrderQty(k,d){
-  var note=document.getElementById('onote');if(note)sheet.f.note=note.value;
-  sheet.f[k]=clamp((Number(sheet.f[k])||0)+d,0,20);
-  renderSheet(false);
+function loadMenu(){
+  return apiStore.menu().then(function(rows){state.menu=rows||[];if(sheet&&sheet.kind==='order')renderSheet(false);}).catch(function(){state.menu=[];if(sheet&&sheet.kind==='order')renderSheet(false);});
 }
-function doOrder(){
-  var note=((document.getElementById('onote')||{}).value||'').trim().slice(0,200);
-  var f=sheet.f;
-  if(!f.cups&&!f.teapots){toast(t('errOrderEmpty'));return;}
-  guard(apiStore.createOrder({cups:f.cups,teapots:f.teapots,note:note})).then(function(){
+function openOrder(admin){
+  openSheet('order',{admin:admin});
+  if(!state.menu||!state.menu.length)loadMenu();
+}
+function saveOrderFields(){
+  var g=function(id){var el=document.getElementById(id);return el?el.value:null;};
+  if(g('onote')!==null)sheet.f.note=g('onote');
+  if(g('osearch')!==null)sheet.f.q=g('osearch');
+  if(g('ord-user')!==null)sheet.f.user=g('ord-user');
+  if(g('ord-name')!==null)sheet.f.name=g('ord-name');
+}
+function filterOrderMenu(){
+  var box=document.getElementById('omenu');if(!box)return;
+  var q=(sheet.f.q||'').trim().toLowerCase(),shown={};
+  Array.prototype.forEach.call(box.querySelectorAll('.mi'),function(el){
+    var ok=!q||el.getAttribute('data-name').indexOf(q)!==-1;
+    el.style.display=ok?'':'none';if(ok)shown[el.getAttribute('data-grp')]=1;
+  });
+  Array.prototype.forEach.call(box.querySelectorAll('.mi-group'),function(el){el.style.display=shown[el.getAttribute('data-g')]?'':'none';});
+}
+function orderCartList(){
+  var byCode={};(state.menu||[]).forEach(function(m){byCode[m.code]=m;});
+  return Object.keys(sheet.f.cart).filter(function(c){return sheet.f.cart[c]>0&&byCode[c];}).map(function(c){return {m:byCode[c],qty:sheet.f.cart[c]};});
+}
+function updateOrderSum(){
+  var el=document.getElementById('osum');if(!el)return;
+  var list=orderCartList(),n=0,sum=0;
+  list.forEach(function(x){n+=x.qty;sum+=x.qty*x.m.price;});
+  el.textContent=n?(sheet.admin?n+' поз. · '+sum+' дин.':t('orderSum',{n:n,sum:sum})):'';
+}
+function changeOrderItem(code,d){
+  var q=clamp((sheet.f.cart[code]||0)+d,0,20);
+  sheet.f.cart[code]=q;
+  var row=document.querySelector('#omenu [data-mi="'+code.replace(/"/g,'')+'"]');
+  if(row){
+    row.classList.toggle('on',q>0);
+    row.querySelector('.q').textContent=q||'';
+    row.querySelector('[data-d="-1"]').style.visibility=q?'':'hidden';
+  }
+  updateOrderSum();
+}
+function doOrder(paid){
+  saveOrderFields();
+  var items=orderCartList().map(function(x){return {code:x.m.code,qty:x.qty};});
+  var note=(sheet.f.note||'').trim().slice(0,200);
+  if(!items.length){toast(sheet.admin?'Выберите хотя бы одну позицию из меню':t('errOrderEmpty'));return;}
+  if(sheet.admin){
+    var accountId=sheet.f.user||'';
+    guard(apiStore.adminCreateOrder({accountId:accountId||null,guestName:(sheet.f.name||'').trim(),items:items,note:note,paid:paid})).then(function(r){
+      closeSheet();
+      toast(r.paid?(accountId?'В очереди, оплата зачислена в кабинет':'В очереди, оплачен'):'Добавлен в очередь');
+      if(r.paid&&accountId){
+        apiStore.adminUsers().then(function(rows){state.adminUsers=rows;schedule(true);}).catch(function(){});
+        if(accountId===state.uid)refreshMe();
+      }
+      refreshAdminOrders(true);
+    }).catch(function(e){if(e&&e.status===400)loadMenu();});
+    return;
+  }
+  guard(apiStore.createOrder({items:items,note:note})).then(function(){
     closeSheet();toast(t('toastOrderSent'));refreshMyOrders(true);
+  }).catch(function(e){if(e&&e.status===400)loadMenu();});
+}
+function adminMenuLoad(){
+  return apiStore.adminMenu().then(function(rows){state.adminMenu=rows||[];schedule(true);}).catch(function(){});
+}
+function adminMenuSet(code,patch){
+  patch.code=code;
+  guard(apiStore.adminMenuSet(patch)).then(function(row){
+    state.adminMenu=state.adminMenu.map(function(m){return m.code===code?row:m;});
+    state.menu=null;render();
   }).catch(function(){});
 }
 function cancelOrder(id){
@@ -1306,25 +1456,6 @@ function adminOrderAction(id,act){
     }else toast(msg);
     refreshAdminOrders(true);
   }).catch(function(){refreshAdminOrders(true);});
-}
-function adminOrderCreate(paid){
-  var accountId=(document.getElementById('adm-ord-user')||{}).value||'';
-  var name=((document.getElementById('adm-ord-name')||{}).value||'').trim();
-  var cups=Number((document.getElementById('adm-ord-cups')||{}).value)||0;
-  var pots=Number((document.getElementById('adm-ord-pots')||{}).value)||0;
-  var note=((document.getElementById('adm-ord-note')||{}).value||'').trim();
-  if(cups<=0&&pots<=0){toast('Укажите хотя бы одну чашку или чайник');return;}
-  guard(apiStore.adminCreateOrder({accountId:accountId||null,guestName:name,cups:cups,teapots:pots,note:note,paid:paid})).then(function(r){
-    ['adm-ord-name','adm-ord-note'].forEach(function(i){var el=document.getElementById(i);if(el)el.value='';});
-    ['adm-ord-cups','adm-ord-pots'].forEach(function(i){var el=document.getElementById(i);if(el)el.value='0';});
-    var sel=document.getElementById('adm-ord-user');if(sel)sel.value='';
-    toast(r.paid?(accountId?'В очереди, оплата зачислена в кабинет':'В очереди, оплачен'):'Добавлен в очередь');
-    if(r.paid&&accountId){
-      apiStore.adminUsers().then(function(rows){state.adminUsers=rows;schedule(true);}).catch(function(){});
-      if(accountId===state.uid)refreshMe();
-    }
-    refreshAdminOrders(true);
-  }).catch(function(){});
 }
 function adminDrink(id,kind,delta){
   guard(apiStore.adminDrink(id,kind,delta)).then(function(r){
@@ -1460,7 +1591,22 @@ document.addEventListener('click',function(e){
   var a=el.getAttribute('data-a'),id=el.getAttribute('data-id');
   if(a==='auth-mode'){state.authMode=el.getAttribute('data-mode');state.loginErr='';render();}
   else if(a==='do-auth'){doAuth();}
-  else if(a==='tab'){state.tab=id;render();if(id==='admin'&&state.isAdmin)loadAdmin();if(id==='me'){refreshMe();refreshMyOrders(true);}if(id==='events')refreshEvents(true);}
+  else if(a==='tab'){
+    if(id.indexOf('a-')===0)state.guestMode=false;
+    state.tab=id;render();
+    if(id==='a-orders')refreshAdminOrders(true);
+    if(id==='a-events')refreshAdminEvents(true);
+    if(id==='a-users')apiStore.adminUsers().then(function(rows){state.adminUsers=rows;schedule(true);}).catch(function(){});
+    if(id==='a-settings')loadAdmin();
+    if(id==='me'){refreshMe();refreshMyOrders(true);}if(id==='events')refreshEvents(true);
+  }
+  else if(a==='guest-mode'){state.guestMode=true;state.tab='cafe';render();}
+  else if(a==='admin-set'){state.adminSet=el.getAttribute('data-tab');render();if(state.adminSet==='menu')adminMenuLoad();}
+  else if(a==='admin-menu-cat'){state.adminMenuCat=el.getAttribute('data-cat');render();}
+  else if(a==='admin-menu-vis'){var mc=el.getAttribute('data-code'),mm=state.adminMenu.filter(function(x){return x.code===mc;})[0];if(mm)adminMenuSet(mc,{visible:!mm.visible});}
+  else if(a==='admin-order-new'){if(!state.adminUsers.length)apiStore.adminUsers().then(function(rows){state.adminUsers=rows;if(sheet&&sheet.kind==='order')renderSheet(false);}).catch(function(){});openOrder(true);}
+  else if(a==='order-cat'&&sheet){saveOrderFields();sheet.f.cat=el.getAttribute('data-cat');renderSheet(false);}
+  else if(a==='order-item'&&sheet){changeOrderItem(el.getAttribute('data-code'),Number(el.getAttribute('data-d')));}
   else if(a==='zone'){openSheet('zone',{id:id});}
   else if(a==='open-checkin'){openSheet('checkin',{zone:el.getAttribute('data-zone')||undefined});}
   else if(a==='open-event-new'){openSheet('event-new');}
@@ -1499,14 +1645,11 @@ document.addEventListener('click',function(e){
   else if(a==='admin-clear-image'){adminClearImage(el.getAttribute('data-key'));}
   else if(a==='admin-save-images'){adminSaveImages();}
   else if(a==='admin-day'){adminChangeDay(Number(el.getAttribute('data-d')));}
-  else if(a==='admin-subtab'){state.adminTab=el.getAttribute('data-tab');render();if(state.adminTab==='orders')refreshAdminOrders(true);if(state.adminTab==='events')refreshAdminEvents(true);}
-  else if(a==='open-order'){openSheet('order');}
-  else if(a==='order-qty'&&sheet){changeOrderQty(el.getAttribute('data-k'),Number(el.getAttribute('data-d')));}
-  else if(a==='do-order'&&sheet){doOrder();}
+  else if(a==='open-order'){openOrder(false);}
+  else if(a==='do-order'&&sheet){doOrder(el.getAttribute('data-paid')==='1');}
   else if(a==='cancel-order'){cancelOrder(id);}
   else if(a==='admin-order-view'){state.adminOrderView=el.getAttribute('data-v');state.adminOrders=[];render();refreshAdminOrders(true);}
   else if(a==='admin-order'){adminOrderAction(id,el.getAttribute('data-act'));}
-  else if(a==='admin-order-create'){adminOrderCreate(el.getAttribute('data-paid')==='1');}
   else if(a==='open-menu'){openSheet('menu');}
   else if(a==='open-schedule'){openSheet('schedule');}
   else if(a==='wall-toggle'){state.wallAll=!state.wallAll;render();}
@@ -1515,6 +1658,12 @@ document.addEventListener('click',function(e){
 });
 document.addEventListener('input',function(e){
   if(e.target&&e.target.id==='adm-user-search'){state.adminUserQuery=e.target.value;schedule(true);}
+  if(e.target&&e.target.id==='adm-menu-search'){state.adminMenuQuery=e.target.value;schedule(true);}
+  if(e.target&&e.target.id==='osearch'&&sheet){sheet.f.q=e.target.value;filterOrderMenu();}
+});
+document.addEventListener('change',function(e){
+  var el=e.target;if(!el||!el.getAttribute)return;
+  if(el.getAttribute('data-c')==='admin-menu-kind')adminMenuSet(el.getAttribute('data-code'),{kind:el.value});
 });
 document.addEventListener('keydown',function(e){
   if(e.key==='Escape'&&sheet){closeSheet();return;}
