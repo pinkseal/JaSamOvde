@@ -183,6 +183,19 @@ h1,h2,h3,p{margin:0}
 .mi .btn.small,.panel .mi .btn.line{width:auto;flex:none;margin-top:0;min-height:36px;min-width:40px;padding:6px 12px}
 .mi.on{background:var(--mint-tint);border-radius:12px;padding-left:8px;padding-right:8px}
 .mi.off .nm{opacity:.45}
+.mg-h{display:flex;align-items:center;gap:8px;width:100%;text-align:left;font-family:var(--display);font-size:15px;letter-spacing:-.01em;padding:12px 2px;border-bottom:1px solid var(--line);color:var(--ink)}
+.mg-h .cnt{margin-left:auto;font-family:var(--body);font-size:13px;color:var(--muted);font-weight:600}
+.mg-h .cnt b{background:var(--mint);color:var(--on-mint);border-radius:999px;padding:1px 8px;margin-right:6px}
+.mg-h .chev{transition:transform .15s;color:var(--muted)}
+.mg.open .mg-h .chev{transform:rotate(90deg)}
+.mg-b{display:none;padding-bottom:6px}
+.mg.open .mg-b{display:block}
+.mi.base{flex-direction:column;align-items:stretch;gap:4px}
+.mi .vars{display:flex;flex-direction:column;gap:4px}
+.mi .var{display:flex;align-items:center;gap:8px;border-radius:12px;padding:2px 0}
+.mi .var .vl{flex:1;font-size:13.5px;color:var(--muted)}
+.mi .var.on{background:var(--mint-tint);padding-left:8px}
+.mi .var.on .vl{color:var(--ink);font-weight:600}
 .ord-foot{position:sticky;bottom:calc(-22px - env(safe-area-inset-bottom,0px));background:var(--card);padding:12px 0 calc(22px + env(safe-area-inset-bottom,0px));margin-top:10px;border-top:1px solid var(--line)}
 .ord-sum{font-weight:700;margin-bottom:8px}
 .ord-foot .row .btn.line{width:auto;margin-top:0}
@@ -390,7 +403,7 @@ var STRINGS={
     loginEvent:'Войдите или создайте кабинет, чтобы записаться на эвент:', statEvents:'эвентов',
     btnMakeOrder:'☕ Сделать заказ', catDrinks:'Напитки', catDesserts:'Десерты', catLoose:'Рассыпной чай',
     menuSearchPh:'Найти в меню…', menuNone:'Меню пока не загружено — напишите заказ в комментарии.', orderSum:'{n} поз. · {sum} дин.',
-    errMenuChanged:'Некоторых позиций уже нет в меню. Обновите страницу.', cur:'дин.', guestModeBack:'Админка'
+    errMenuChanged:'Некоторых позиций уже нет в меню. Обновите страницу.', cur:'дин.', varCup:'чашка', varPot:'чайник', guestModeBack:'Админка'
   },
   sr:{
     tagline:'Ja sam ovde', loginTag:'Lični nalog Seal&Tea', sections:'Sekcije',
@@ -460,7 +473,7 @@ var STRINGS={
     loginEvent:'Prijavite se ili napravite nalog da biste se prijavili na događaj:', statEvents:'događaja',
     btnMakeOrder:'☕ Poruči', catDrinks:'Pića', catDesserts:'Slatkiši', catLoose:'Rinfuzni čaj',
     menuSearchPh:'Pretraži meni…', menuNone:'Meni još nije učitan — napišite porudžbinu u komentaru.', orderSum:'{n} stavki · {sum} din.',
-    errMenuChanged:'Neke stavke više nisu u meniju. Osvežite stranicu.', cur:'din.', guestModeBack:'Admin'
+    errMenuChanged:'Neke stavke više nisu u meniju. Osvežite stranicu.', cur:'din.', varCup:'šolja', varPot:'čajnik', guestModeBack:'Admin'
   }
 };
 var SERVER_ERR={
@@ -1080,14 +1093,20 @@ function adminMenuView(){
     return '<button class="adm-subtab'+(cat===c[0]?' on':'')+'" data-a="admin-menu-cat" data-cat="'+c[0]+'">'+c[1]+' ('+n+')</button>';
   }).join('')+'</div>';
   var list=all.filter(function(m){return q?(m.name.toLowerCase().indexOf(q)!==-1||m.code===q):m.category===cat;});
-  var lastG=null,html='';
+  var lastG=null,html='',open=state.adminMenuOpen||{};
   list.forEach(function(m){
-    if(m.group_name!==lastG){lastG=m.group_name;html+='<div class="mi-group">'+esc(groupName(m.group_name))+'</div>';}
+    if(m.group_name!==lastG){
+      if(lastG!==null)html+='</div></div>';
+      lastG=m.group_name;
+      var n=list.filter(function(x){return x.group_name===m.group_name;}).length;
+      html+='<div class="mg'+(q||open[m.group_name]?' open':'')+'"><button type="button" class="mg-h" data-a="admin-menu-grp" data-g="'+esc(m.group_name)+'"><span class="chev">▸</span><span>'+esc(groupName(m.group_name))+'</span><span class="cnt">'+n+'</span></button><div class="mg-b">';
+    }
     html+='<div class="mi'+(m.visible?'':' off')+'"><div class="nm">'+esc(m.name)+'<small>'+m.price+' дин. · код '+esc(m.code)+'</small></div>'+
       (m.category==='drinks'?'<select class="inp" style="width:auto;padding:6px 8px;font-size:13px" data-c="admin-menu-kind" data-code="'+esc(m.code)+'">'+
         ['cup','teapot','none'].map(function(k){return '<option value="'+k+'"'+(m.kind===k?' selected':'')+'>'+KIND_LABEL[k]+'</option>';}).join('')+'</select>':'')+
       '<button class="btn '+(m.visible?'line':'main')+' small" data-a="admin-menu-vis" data-code="'+esc(m.code)+'">'+(m.visible?'Скрыть':'Показать')+'</button></div>';
   });
+  if(lastG!==null)html+='</div></div>';
   return '<div class="sec"><h2>Меню для заказов</h2></div>'+
     '<p class="hint" style="margin-top:4px">Позиции загружены из кассы. Скрытые не видны гостям при заказе. У напитков можно выбрать, что засчитывается в карту: чашка или чайник.</p>'+
     (all.length?'<input class="inp adm-search" id="adm-menu-search" type="search" placeholder="Искать по названию или коду…" value="'+esc(state.adminMenuQuery||'')+'">'+
@@ -1140,8 +1159,57 @@ function profileView(){
 
 var GROUP_RU={'Čaj sa voćem':'Чай с фруктами','Čaj sa mlekom':'Чай с молоком','Čaj bez dodataka':'Чайные церемонии','Čajnik':'Чайники','Šolja':'Чашки',
   'Hladan čaj':'Холодный чай','Kombuha':'Комбуча','Letnji meni':'Летнее меню','Zimski meni':'Зимнее меню','Haloween':'Хэллоуин','Posebno serviranje':'Особая подача',
-  'Dodaci':'Добавки','Slatkiše':'Десерты','Listovi čaj':'Рассыпной чай','Box Nova godina':'Новогодние боксы'};
+  'Dodaci':'Добавки','Šolja / Čajnik':'Чай: чашка или чайник','Slatkiše':'Десерты','Listovi čaj':'Рассыпной чай','Box Nova godina':'Новогодние боксы'};
 function groupName(g){return state.lang==='sr'?g:(GROUP_RU[g]||g);}
+/* Напитки, которые в кассе заведены дважды — «… šolja» и «… čajnik», — показываем одной строкой
+   с выбором подачи. Чашки и чайники из разных групп кассы («Šolja», «Čajnik») сводим в одну группу. */
+var VAR_RE=/[\s,]+(šolja|čajnik)\s*$/iu;
+function menuBase(name){return name.replace(VAR_RE,'').trim();}
+function menuVariant(name){var m=VAR_RE.exec(name);return m?m[1].toLowerCase():'';}
+function menuGroupKey(g){return g==='Šolja'||g==='Čajnik'?'Šolja / Čajnik':g;}
+function buildMenuGroups(items){
+  var groups=[],byG={},baseHome={};
+  /* один и тот же напиток в разных группах кассы («… čajnik» в одной, «… šolja» в другой) — в группу, где он встретился первым */
+  items.forEach(function(m){if(menuVariant(m.name)){var bk=menuBase(m.name).toLowerCase();if(!baseHome[bk])baseHome[bk]=menuGroupKey(m.group_name);}});
+  items.forEach(function(m){
+    var gk=menuVariant(m.name)?baseHome[menuBase(m.name).toLowerCase()]:menuGroupKey(m.group_name);
+    var g=byG[gk];if(!g){g=byG[gk]={key:gk,bases:[],byBase:{}};groups.push(g);}
+    var bk=menuBase(m.name).toLowerCase();
+    var b=g.byBase[bk];if(!b){b=g.byBase[bk]={name:menuBase(m.name),vars:[]};g.bases.push(b);}
+    b.vars.push(m);
+  });
+  groups.forEach(function(g){g.bases.forEach(function(b){
+    if(b.vars.length===1&&!menuVariant(b.vars[0].name))b.name=b.vars[0].name;
+    b.vars.sort(function(x,y){return (menuVariant(x.name)==='čajnik')-(menuVariant(y.name)==='čajnik');});
+  });});
+  return groups;
+}
+function varLabel(m,ru){
+  var v=menuVariant(m.name),cur=ru?'дин.':t('cur');
+  var lbl=v==='šolja'?(ru?'☕ чашка':'☕ '+t('varCup')):v==='čajnik'?(ru?'🫖 чайник':'🫖 '+t('varPot')):(m.kind==='cup'?'☕':m.kind==='teapot'?'🫖':'');
+  return (lbl?lbl+' · ':'')+m.price+' '+cur;
+}
+function menuGroupsHtml(items,ru){
+  var open=sheet.f.open||{};
+  return buildMenuGroups(items).map(function(g){
+    var inCart=0;
+    var rows=g.bases.map(function(b){
+      return '<div class="mi base" data-name="'+esc(b.name.toLowerCase())+'"><div class="nm">'+esc(b.name)+'</div><div class="vars">'+
+        b.vars.map(function(m){
+          var q=sheet.f.cart[m.code]||0;inCart+=q;
+          return '<div class="var'+(q?' on':'')+'" data-mi="'+esc(m.code)+'"><span class="vl">'+esc(varLabel(m,ru))+'</span>'+
+            '<button type="button" class="btn line small" data-a="order-item" data-code="'+esc(m.code)+'" data-d="-1" aria-label="−"'+(q?'':' style="visibility:hidden"')+'>−</button>'+
+            '<span class="q">'+(q||'')+'</span>'+
+            '<button type="button" class="btn main small" data-a="order-item" data-code="'+esc(m.code)+'" data-d="1" aria-label="+">+</button></div>';
+        }).join('')+'</div></div>';
+    }).join('');
+    var title=ru?(GROUP_RU[g.key]||g.key):groupName(g.key);
+    return '<div class="mg'+(open[g.key]?' open':'')+'" data-g="'+esc(g.key)+'">'+
+      '<button type="button" class="mg-h" data-a="order-grp" data-g="'+esc(g.key)+'" aria-expanded="'+(!!open[g.key])+'"><span class="chev">▸</span><span>'+esc(title)+'</span>'+
+      '<span class="cnt">'+(inCart?'<b>'+inCart+'</b>':'')+g.bases.length+'</span></button>'+
+      '<div class="mg-b">'+rows+'</div></div>';
+  }).join('');
+}
 function orderStatusLabel(st){return st==='queued'?t('ordQueued'):st==='done'||st==='paid'?t('ordDone'):st==='rejected'?t('ordRejected'):st==='cancelled'?t('ordCancelled'):t('ordNew');}
 function myOrdersCard(){
   var list=(state.myOrders||[]).slice(0,5);
@@ -1176,7 +1244,7 @@ function openSheet(kind,opts){
   sheet={kind:kind,id:opts.id,nick:opts.nick,f:{}};
   if(kind==='checkin'){sheet.f={zone:opts.zone||(mine&&mine.zone)||'top',mood:(mine&&mine.mood)||'open'};}
   if(kind==='admin-event'){sheet.ev=opts.ev||null;}
-  if(kind==='order'){sheet.admin=!!opts.admin;sheet.f={cat:'drinks',cart:{},note:'',q:'',user:'',name:''};}
+  if(kind==='order'){sheet.admin=!!opts.admin;sheet.f={cat:'drinks',cart:{},note:'',q:'',user:'',name:'',open:{}};}
   renderSheet(true);
   var p=$sheet.querySelector('.panel');if(p)p.focus();
 }
@@ -1228,20 +1296,13 @@ function renderSheet(anim){
     else if(!menu.length)listHtml='<p class="hint">'+(ru?'Меню пока не загружено — опишите заказ в комментарии.':t('menuNone'))+'</p>';
     else{
       var cats=[['drinks',ru?'Напитки':t('catDrinks')],['desserts',ru?'Десерты':t('catDesserts')],['loose',ru?'Рассыпной чай':t('catLoose')]];
+      cats=cats.filter(function(c){return menu.some(function(m){return m.category===c[0];});});
+      if(!cats.some(function(c){return c[0]===sheet.f.cat;})&&cats.length)sheet.f.cat=cats[0][0];
       var catNav='<div class="adm-subnav" style="margin-top:12px">'+cats.map(function(c){
         var n=menu.filter(function(m){return m.category===c[0]&&sheet.f.cart[m.code];}).reduce(function(a,m){return a+sheet.f.cart[m.code];},0);
         return '<button type="button" class="adm-subtab'+(sheet.f.cat===c[0]?' on':'')+'" data-a="order-cat" data-cat="'+c[0]+'">'+c[1]+(n?' · '+n:'')+'</button>';
       }).join('')+'</div>';
-      var lastG=null,rows='';
-      menu.filter(function(m){return m.category===sheet.f.cat;}).forEach(function(m){
-        if(m.group_name!==lastG){lastG=m.group_name;rows+='<div class="mi-group" data-g="'+esc(m.group_name)+'">'+esc(ru?GROUP_RU[m.group_name]||m.group_name:groupName(m.group_name))+'</div>';}
-        var q=sheet.f.cart[m.code]||0;
-        rows+='<div class="mi'+(q?' on':'')+'" data-mi="'+esc(m.code)+'" data-name="'+esc(m.name.toLowerCase())+'" data-grp="'+esc(m.group_name)+'">'+
-          '<div class="nm">'+esc(m.name)+'<small>'+m.price+' '+esc(ru?'дин.':t('cur'))+(m.kind==='cup'?' · ☕':m.kind==='teapot'?' · 🫖':'')+'</small></div>'+
-          '<button type="button" class="btn line small" data-a="order-item" data-code="'+esc(m.code)+'" data-d="-1" aria-label="−"'+(q?'':' style="visibility:hidden"')+'>−</button>'+
-          '<span class="q">'+(q||'')+'</span>'+
-          '<button type="button" class="btn main small" data-a="order-item" data-code="'+esc(m.code)+'" data-d="1" aria-label="+">+</button></div>';
-      });
+      var rows=menuGroupsHtml(menu.filter(function(m){return m.category===sheet.f.cat;}),ru);
       listHtml='<input class="inp" id="osearch" type="search" placeholder="'+esc(ru?'Найти в меню…':t('menuSearchPh'))+'" value="'+esc(sheet.f.q||'')+'" style="margin-top:12px">'+catNav+'<div id="omenu">'+rows+'</div>';
     }
     inner='<h2>'+title+'</h2>'+top+listHtml+
@@ -1378,12 +1439,22 @@ function saveOrderFields(){
 }
 function filterOrderMenu(){
   var box=document.getElementById('omenu');if(!box)return;
-  var q=(sheet.f.q||'').trim().toLowerCase(),shown={};
-  Array.prototype.forEach.call(box.querySelectorAll('.mi'),function(el){
-    var ok=!q||el.getAttribute('data-name').indexOf(q)!==-1;
-    el.style.display=ok?'':'none';if(ok)shown[el.getAttribute('data-grp')]=1;
+  var q=(sheet.f.q||'').trim().toLowerCase(),open=sheet.f.open||{};
+  Array.prototype.forEach.call(box.querySelectorAll('.mg'),function(g){
+    var any=false;
+    Array.prototype.forEach.call(g.querySelectorAll('.mi'),function(el){
+      var ok=!q||el.getAttribute('data-name').indexOf(q)!==-1;
+      el.style.display=ok?'':'none';if(ok)any=true;
+    });
+    g.style.display=any?'':'none';
+    g.classList.toggle('open',q?any:!!open[g.getAttribute('data-g')]);
   });
-  Array.prototype.forEach.call(box.querySelectorAll('.mi-group'),function(el){el.style.display=shown[el.getAttribute('data-g')]?'':'none';});
+}
+function toggleOrderGroup(key){
+  sheet.f.open=sheet.f.open||{};
+  sheet.f.open[key]=!sheet.f.open[key];
+  var g=document.querySelector('#omenu .mg[data-g="'+key.replace(/"/g,'')+'"]');
+  if(g){g.classList.toggle('open',!!sheet.f.open[key]);var h=g.querySelector('.mg-h');if(h)h.setAttribute('aria-expanded',String(!!sheet.f.open[key]));}
 }
 function orderCartList(){
   var byCode={};(state.menu||[]).forEach(function(m){byCode[m.code]=m;});
@@ -1403,6 +1474,11 @@ function changeOrderItem(code,d){
     row.classList.toggle('on',q>0);
     row.querySelector('.q').textContent=q||'';
     row.querySelector('[data-d="-1"]').style.visibility=q?'':'hidden';
+    var g=row.closest('.mg');
+    if(g){
+      var n=0;Array.prototype.forEach.call(g.querySelectorAll('.var'),function(v){n+=sheet.f.cart[v.getAttribute('data-mi')]||0;});
+      var c=g.querySelector('.mg-h .cnt');if(c)c.innerHTML=(n?'<b>'+n+'</b>':'')+g.querySelectorAll('.mi').length;
+    }
   }
   updateOrderSum();
 }
@@ -1602,10 +1678,12 @@ document.addEventListener('click',function(e){
   }
   else if(a==='guest-mode'){state.guestMode=true;state.tab='cafe';render();}
   else if(a==='admin-set'){state.adminSet=el.getAttribute('data-tab');render();if(state.adminSet==='menu')adminMenuLoad();}
+  else if(a==='admin-menu-grp'){state.adminMenuOpen=state.adminMenuOpen||{};var gg=el.getAttribute('data-g');state.adminMenuOpen[gg]=!state.adminMenuOpen[gg];render();}
   else if(a==='admin-menu-cat'){state.adminMenuCat=el.getAttribute('data-cat');render();}
   else if(a==='admin-menu-vis'){var mc=el.getAttribute('data-code'),mm=state.adminMenu.filter(function(x){return x.code===mc;})[0];if(mm)adminMenuSet(mc,{visible:!mm.visible});}
   else if(a==='admin-order-new'){if(!state.adminUsers.length)apiStore.adminUsers().then(function(rows){state.adminUsers=rows;if(sheet&&sheet.kind==='order')renderSheet(false);}).catch(function(){});openOrder(true);}
   else if(a==='order-cat'&&sheet){saveOrderFields();sheet.f.cat=el.getAttribute('data-cat');renderSheet(false);}
+  else if(a==='order-grp'&&sheet){toggleOrderGroup(el.getAttribute('data-g'));}
   else if(a==='order-item'&&sheet){changeOrderItem(el.getAttribute('data-code'),Number(el.getAttribute('data-d')));}
   else if(a==='zone'){openSheet('zone',{id:id});}
   else if(a==='open-checkin'){openSheet('checkin',{zone:el.getAttribute('data-zone')||undefined});}

@@ -3,9 +3,10 @@
 Запуск:  python3 scripts/menu_to_sql.py products.xlsx > migrate_menu.sql
 Потом выполните получившийся файл в Neon (Query) — это одна команда.
 
-Повторный запуск с новой выгрузкой обновит названия, группы и цены, но сохранит то,
-что администратор поменял в приложении (скрытые позиции и отметку «чашка/чайник»).
-Новые позиции добавятся, удалённые из кассы останутся в базе — их можно скрыть в админке.
+Повторный запуск с новой выгрузкой обновит названия, группы и цены и покажет все позиции
+из таблицы, но сохранит отметку «чашка/чайник», если администратор менял её в приложении.
+Новые позиции добавятся. Позиции, которых нет в новой таблице, скрываются (вторая команда
+в файле) — в истории заказов они останутся, а вернуть их можно в админке.
 """
 import sys
 import openpyxl
@@ -55,6 +56,7 @@ def main(path):
     head = [str(h or '').strip() for h in rows[0]]
     ix = {h: i for i, h in enumerate(head)}
     values = []
+    codes = []
     sort = 0
     for r in rows[1:]:
         code = str(r[ix['Šifra']] or '').strip()
@@ -67,13 +69,17 @@ def main(path):
         if not cat:
             continue
         sort += 1
+        codes.append(code)
         values.append('(%s, %s, %s, %s, %d, %s, %d)' % (
             q(code), q(name), q(' '.join(group.split())), q(cat), int(round(float(price or 0))), q(kind(cat, group, name)), sort))
-    print('-- Меню из кассы: %d позиций. Выполните целиком одной командой.' % len(values))
+    print('-- Меню из кассы: %d позиций. Две команды: сначала INSERT (до первой «;»), потом UPDATE.' % len(values))
     print('INSERT INTO menu_items (code, name, group_name, category, price, kind, sort) VALUES')
     print(',\n'.join(values))
     print('ON CONFLICT (code) DO UPDATE SET name = EXCLUDED.name, group_name = EXCLUDED.group_name,')
-    print('  category = EXCLUDED.category, price = EXCLUDED.price, sort = EXCLUDED.sort;')
+    print('  category = EXCLUDED.category, price = EXCLUDED.price, sort = EXCLUDED.sort, visible = true;')
+    print()
+    print('-- Скрыть позиции, которых больше нет в таблице из кассы:')
+    print('UPDATE menu_items SET visible = false WHERE code NOT IN (%s);' % ', '.join(q(c) for c in codes))
 
 
 if __name__ == '__main__':
