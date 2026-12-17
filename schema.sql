@@ -1,8 +1,8 @@
 -- Запустите этот файл один раз в Query-вкладке вашей базы данных
 -- (Vercel → Storage → ваша база, или сразу в Neon → Query), КАЖДУЮ команду отдельно —
 -- некоторые SQL-консоли (в т.ч. Neon) не разрешают выполнять несколько команд за раз.
--- Это полная схема для НОВОЙ базы. Если база уже существует — используйте migrate_admin.sql
--- и migrate_v2.sql вместо этого файла.
+-- Это полная схема для НОВОЙ базы. Если база уже существует — используйте migrate_admin.sql,
+-- migrate_v2.sql и migrate_v3.sql вместо этого файла.
 
 CREATE TABLE IF NOT EXISTS accounts (
   id          text PRIMARY KEY,          -- нормализованный логин (латиница/цифры/._-)
@@ -63,3 +63,21 @@ CREATE TABLE IF NOT EXISTS announcements (
   body        text NOT NULL,
   created_at  timestamptz NOT NULL DEFAULT now()
 );
+
+CREATE TABLE IF NOT EXISTS orders (
+  id          text PRIMARY KEY,
+  account_id  text REFERENCES accounts(id) ON DELETE SET NULL, -- кабинет гостя; NULL — гость без кабинета
+  guest_name  text NOT NULL,             -- логин гостя или имя, которое ввёл администратор
+  cups        integer NOT NULL DEFAULT 0,
+  teapots     integer NOT NULL DEFAULT 0,
+  note        text NOT NULL DEFAULT '',  -- что именно заказали (сорт чая и т.п.)
+  status      text NOT NULL DEFAULT 'new', -- 'new' | 'paid' | 'cancelled'
+  source      text NOT NULL DEFAULT 'guest', -- 'guest' (из приложения) | 'admin' (за стойкой)
+  created_at  timestamptz NOT NULL DEFAULT now(),
+  paid_at     timestamptz,
+  paid_by     text                       -- id администратора, отметившего оплату
+);
+
+CREATE INDEX IF NOT EXISTS orders_status_idx ON orders (status, created_at);
+
+CREATE INDEX IF NOT EXISTS orders_account_idx ON orders (account_id, created_at);
