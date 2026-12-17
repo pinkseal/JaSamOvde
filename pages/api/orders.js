@@ -14,7 +14,7 @@ export default async function handler(req, res) {
 
     if (req.method === 'GET') {
       var rows = await sql`
-        SELECT id, cups, teapots, note, status, created_at, paid_at
+        SELECT id, cups, teapots, note, status, created_at, accepted_at, paid_at
         FROM orders WHERE account_id = ${uid}
         ORDER BY created_at DESC LIMIT 20
       `;
