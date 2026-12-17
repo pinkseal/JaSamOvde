@@ -403,7 +403,7 @@ var STRINGS={
     errEventTitle:'Укажите название эвента', errLink:'Ссылка должна начинаться с http:// или https://',
     errSignupLate:'На этот эвент уже нельзя записаться', errEventMany:'У вас уже несколько эвентов ждут одобрения',
     loginEvent:'Войдите или создайте кабинет, чтобы записаться на эвент:', statEvents:'эвентов',
-    btnMakeOrder:'☕ Сделать заказ', tileOrder:'Сделать заказ', catDrinks:'Напитки', catDesserts:'Десерты', catLoose:'Рассыпной чай',
+    btnMakeOrder:'☕ Сделать заказ', tileOrder:'Сделать заказ', tileCheckin:'Отметиться', catDrinks:'Напитки', catDesserts:'Десерты', catLoose:'Рассыпной чай',
     menuSearchPh:'Найти в меню…', menuNone:'Меню пока не загружено — напишите заказ в комментарии.', orderSum:'{n} поз. · {sum} дин.',
     errMenuChanged:'Некоторых позиций уже нет в меню. Обновите страницу.', cur:'дин.', varCup:'чашка', varPot:'чайник', guestModeBack:'Админка'
   },
@@ -473,7 +473,7 @@ var STRINGS={
     errEventTitle:'Unesite naziv događaja', errLink:'Link mora počinjati sa http:// ili https://',
     errSignupLate:'Na ovaj događaj više nije moguće prijaviti se', errEventMany:'Već imate nekoliko događaja koji čekaju odobrenje',
     loginEvent:'Prijavite se ili napravite nalog da biste se prijavili na događaj:', statEvents:'događaja',
-    btnMakeOrder:'☕ Poruči', tileOrder:'Poruči', catDrinks:'Pića', catDesserts:'Slatkiši', catLoose:'Rinfuzni čaj',
+    btnMakeOrder:'☕ Poruči', tileOrder:'Poruči', tileCheckin:'Prijavi se', catDrinks:'Pića', catDesserts:'Slatkiši', catLoose:'Rinfuzni čaj',
     menuSearchPh:'Pretraži meni…', menuNone:'Meni još nije učitan — napišite porudžbinu u komentaru.', orderSum:'{n} stavki · {sum} din.',
     errMenuChanged:'Neke stavke više nisu u meniju. Osvežite stranicu.', cur:'din.', varCup:'šolja', varPot:'čajnik', guestModeBack:'Admin'
   }
@@ -770,7 +770,7 @@ function venueCardView(){
     '<div class="prof-cover"><img src="'+LOGIN_PHOTO+'" alt=""></div>'+
     '<div class="prof-body"><div class="prof-head"><div class="prof-ava"><img src="'+LOGO_ICON+'" alt="Seal&amp;Tea"></div><div class="prof-name">Seal&amp;Tea</div></div>'+
     '<p class="prof-bio">'+esc(s.description||t('profBio'))+'</p>'+rows+
-    '<div class="prof-stats">'+statChip(people().length,t('statInHall'))+statChip((state.announcements||[]).length,t('statPosts'))+'<button class="prof-stat order-tile" data-a="open-order"><b>☕</b><span>'+esc(t('tileOrder'))+'</span></button></div>'+
+    '<div class="prof-stats">'+(myPresence()?'<button class="prof-stat order-tile" data-a="open-checkin"><b>✅</b><span>'+esc(t('youHere'))+'</span></button>':'<button class="prof-stat order-tile" data-a="open-checkin"><b>📍</b><span>'+esc(t('tileCheckin'))+'</span></button>')+statChip((state.announcements||[]).length,t('statPosts'))+'<button class="prof-stat order-tile" data-a="open-order"><b>☕</b><span>'+esc(t('tileOrder'))+'</span></button></div>'+
     (actions?'<div class="prof-actions">'+actions+'</div>':'')+
     '</div></section>';
 }
@@ -794,8 +794,7 @@ function cafeView(){
       '<div class="where">'+esc(zoneName(mine.zone))+' · '+esc(moodShort(mine.mood))+'</div>'+
       '<div class="row"><button class="btn dark" data-a="open-checkin">'+t('btnChangeSpot')+'</button><button class="btn ghost" data-a="leave">'+t('btnLeave')+'</button></div></section>';
   }else{
-    hero='<section class="hero"><h1>'+t('heroTitle')+'</h1><p>'+t('heroDesc')+'</p>'+
-      '<button class="btn dark big" data-a="open-checkin">'+t('btnHere')+'</button></section>';
+    hero='';
   }
   var list=people();
   var legend=Object.keys(MOODS).map(function(k){return '<span><i class="dot" style="background:'+MOODS[k].color+'"></i>'+esc(moodLabel(k))+'</span>';}).join('');
