@@ -3,7 +3,55 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Я здесь · Seal&amp;Tea</title>
+<title>Seal&amp;Tea · чайная без дыма в Нови-Саде · Я здесь</title>
+<meta name="description" content="Seal&amp;Tea — чайная без дыма в Нови-Саде, Масарикова 18: чай, концерты, настольные игры, мастер-классы. Личный кабинет гостя: отметки, заказы, эвенты. Čajdžinica bez dima u Novom Sadu.">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<link rel="canonical" href="https://www.sealkia.space/">
+<link rel="icon" type="image/png" href="/img/logo.png">
+<link rel="apple-touch-icon" href="/img/logo.png">
+<meta name="theme-color" content="#0B120E">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Seal&amp;Tea">
+<meta property="og:title" content="Seal&amp;Tea · чайная без дыма в Нови-Саде">
+<meta property="og:description" content="Чай, концерты, настольные игры и мастер-классы. Масарикова 18, Нови-Сад.">
+<meta property="og:url" content="https://www.sealkia.space/">
+<meta property="og:image" content="https://www.sealkia.space/img/login.jpg">
+<meta property="og:image:width" content="1000">
+<meta property="og:image:height" content="774">
+<meta property="og:image:alt" content="Seal&amp;Tea, чайная в Нови-Саде">
+<meta property="og:locale" content="ru_RU">
+<meta property="og:locale:alternate" content="sr_RS">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Seal&amp;Tea · чайная без дыма в Нови-Саде">
+<meta name="twitter:description" content="Чай, концерты, настольные игры и мастер-классы. Масарикова 18, Нови-Сад.">
+<meta name="twitter:image" content="https://www.sealkia.space/img/login.jpg">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "CafeOrCoffeeShop",
+  "@id": "https://www.sealkia.space/#cafe",
+  "name": "Seal&Tea",
+  "alternateName": ["Я здесь · Seal&Tea", "Ja sam ovde · Seal&Tea"],
+  "description": "Чайная без дыма: чай, концерты, настольные игры, мастер-классы. Čajdžinica bez dima: čaj, koncerti, društvene igre, radionice.",
+  "url": "https://www.sealkia.space/",
+  "logo": "https://www.sealkia.space/img/logo.png",
+  "image": "https://www.sealkia.space/img/login.jpg",
+  "servesCuisine": "Tea",
+  "smokingAllowed": false,
+  "currenciesAccepted": "RSD",
+  "address": {
+    "@type": "PostalAddress",
+    "streetAddress": "Masarikova 18",
+    "addressLocality": "Novi Sad",
+    "addressCountry": "RS"
+  },
+  "openingHoursSpecification": [
+    {"@type": "OpeningHoursSpecification", "dayOfWeek": ["Monday","Tuesday","Wednesday","Thursday","Friday"], "opens": "16:00", "closes": "22:30"},
+    {"@type": "OpeningHoursSpecification", "dayOfWeek": ["Saturday","Sunday"], "opens": "11:00", "closes": "22:30"}
+  ],
+  "availableLanguage": ["ru", "sr"]
+}
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Onest:wght@400;500;700&display=swap" rel="stylesheet">
@@ -291,7 +339,16 @@ h1,h2,h3,p{margin:0}
 <script defer src="/_vercel/insights/script.js"></script>
 </head>
 <body>
-<div class="app" id="app"></div>
+<div class="app" id="app">
+<!-- Статический текст для поисковиков и ИИ без JavaScript; скрипт ниже сразу заменяет его приложением -->
+<main style="padding:24px">
+<h1>Seal&amp;Tea — чайная без дыма в Нови-Саде</h1>
+<p>Чай, концерты, настольные игры и мастер-классы. Адрес: Масарикова 18, Нови-Сад, Сербия.</p>
+<p>Часы работы: Пн–Пт 16:00–22:30, Сб–Вс 11:00–22:30.</p>
+<p>«Я здесь» — личный кабинет гостя Seal&amp;Tea: отметки в зале, заказы, запись на эвенты.</p>
+<p lang="sr">Seal&amp;Tea — čajdžinica bez dima u Novom Sadu, Masarikova 18: čaj, koncerti, društvene igre, radionice. Radno vreme: pon–pet 16:00–22:30, sub–ned 11:00–22:30.</p>
+</main>
+</div>
 <div id="sheet" hidden></div>
 <div id="toast" role="status" aria-live="polite"></div>
 
@@ -603,7 +660,7 @@ var apiStore={
 };
 
 /* ---------- Состояние ---------- */
-var $app=document.getElementById('app'),$sheet=document.getElementById('sheet'),$toast=document.getElementById('toast');
+var $app=document.getElementById('app');$app.innerHTML='';var $sheet=document.getElementById('sheet'),$toast=document.getElementById('toast');
 var state={screen:'boot',tab:'cafe',authMode:'login',uid:null,username:null,me:null,loyalty:0,teapots:0,isAdmin:false,lang:(lsGet('yz_lang')||'ru'),presence:[],invites:[],comments:[],announcements:[],settings:{},adminUsers:[],adminActivity:[],adminDate:todayStr(),adminAnnouncements:[],adminTab:'orders',myOrders:[],menu:null,adminMenu:[],adminMenuQuery:'',adminMenuCat:'drinks',guestMode:false,adminSet:'venue',adminOrders:[],adminOrderView:'active',adminNewOrders:0,events:[],adminEvents:[],deepEvent:null,deepEventInfo:null,focusEvent:null,lastSeenEvents:(Number(lsGet('yz_seen_events'))||0),adminUserQuery:'',menuOpen:false,wallAll:false,lastSeenInvites:(Number(lsGet('yz_seen_invites'))||0),loginErr:'',loginBusy:false};
 var sheet=null,lastFocus=null,raf=0,forceRender=false,visBound=false,toastT=0,polls=[];
 
