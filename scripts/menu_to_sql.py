@@ -21,6 +21,8 @@ DESSERTS = {'Slatkiše'}
 LOOSE = {'Listovi čaj'}
 # В новогоднем боксе чайные наборы — к рассыпному чаю, пряники — к десертам.
 BOX_GROUP = 'Box  Nova godina'
+# Позиции, убранные из меню приложения (их же пропускает lib/menu.js): 1006 — Mlečni Crni čaj.
+REMOVED_CODES = {'1006'}
 
 
 def category(group, name):
@@ -63,7 +65,7 @@ def main(path):
         name = ' '.join(str(r[ix['Naziv']] or '').split())
         group = str(r[ix['Naziv grupe']] or '')
         price = r[ix['Cena']]
-        if not code or not name:
+        if not code or not name or code in REMOVED_CODES:
             continue
         cat = category(group, name)
         if not cat:
