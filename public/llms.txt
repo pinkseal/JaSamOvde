@@ -1,20 +1,11 @@
 # Seal&Tea
 
-> Smoke-free tea house in Novi Sad, Serbia (Masarikova 18): tea, live concerts, board games and workshops. This site, "Я здесь / Ja sam ovde", is the guest account app: check-in at the venue, ordering, signing up for events. Interface in Russian and Serbian.
+> Tea house and community space in Novi Sad, Serbia (Masarikova 18): tea, events and community. Live concerts, board games and workshops. This site, "Ja sam ovde", is the guest app: check-in at the venue, ordering, signing up for events. Interface in Russian and Serbian.
 
 - Address: Masarikova 18, Novi Sad, Serbia
 - Opening hours: Mon–Fri 16:00–22:30, Sat–Sun 11:00–22:30
-- Smoking: not allowed
 - Prices: Serbian dinars (RSD)
 - Website: https://www.sealkia.space/
-
-## Русский
-
-Seal&Tea — чайная без дыма в Нови-Саде (Масарикова 18): чай, концерты, настольные игры, мастер-классы. Часы работы: Пн–Пт 16:00–22:30, Сб–Вс 11:00–22:30. Сайт — личный кабинет гостя: отметки в зале, заказы, запись на эвенты.
-
-## Srpski
-
-Seal&Tea je čajdžinica bez dima u Novom Sadu (Masarikova 18): čaj, koncerti, društvene igre, radionice. Radno vreme: pon–pet 16:00–22:30, sub–ned 11:00–22:30.
 
 ## Pages
 
