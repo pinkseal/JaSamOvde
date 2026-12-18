@@ -2,7 +2,15 @@ import { sql } from '../../../lib/db';
 import { getSession } from '../../../lib/session';
 import { requireAdmin, logActivity } from '../../../lib/activity';
 import { friendlyDbError } from '../../../lib/dbhint';
-import { getMenuOverrides, applyMenuOverrides, saveMenuOverride } from '../../../lib/menu';
+import { getMenuOverrides, applyMenuOverrides, saveMenuOverride, withTeapots, saveTeapotPrice, canHaveTeapot } from '../../../lib/menu';
+
+async function adminList() {
+  var rows = await sql`SELECT code, name, group_name, category, price, kind, visible FROM menu_items ORDER BY sort, name`;
+  var ov = await getMenuOverrides();
+  return applyMenuOverrides(withTeapots(rows, ov), ov).map(function (r) {
+    return r.pair_of || !canHaveTeapot(r) ? r : Object.assign({ can_teapot: true }, r);
+  });
+}
 
 // Меню в админке: все позиции (в т.ч. скрытые); PUT { code, visible?, kind? } — скрыть/показать
 // позицию или поменять, что она засчитывает в карту лояльности; DELETE — удалить все скрытые.
@@ -13,8 +21,7 @@ export default async function handler(req, res) {
     if (!(await requireAdmin(session.uid))) return res.status(403).json({ error: 'Доступно только администратору' });
 
     if (req.method === 'GET') {
-      var rows = await sql`SELECT code, name, group_name, category, price, kind, visible FROM menu_items ORDER BY sort, name`;
-      return res.status(200).json(applyMenuOverrides(rows, await getMenuOverrides()));
+      return res.status(200).json(await adminList());
     }
 
     if (req.method === 'PUT') {
@@ -26,8 +33,16 @@ export default async function handler(req, res) {
         if (!keys.length || !keys[0]) return res.status(400).json({ error: 'Не хватает позиции' });
         await saveMenuOverride(b.rename, keys, b.name);
         await logActivity(session.uid, 'menu_rename', (b.rename === 'group' ? 'Группа меню «' : 'Позиция меню «') + keys[0] + '» → ' + (String(b.name || '').trim() || 'как в кассе'));
-        var all = await sql`SELECT code, name, group_name, category, price, kind, visible FROM menu_items ORDER BY sort, name`;
-        return res.status(200).json(applyMenuOverrides(all, await getMenuOverrides()));
+        return res.status(200).json(await adminList());
+      }
+      // Чайник для чая, у которого в кассе только чашка: { teapot: код чашки, price } (пустая цена — убрать).
+      if (b.teapot) {
+        var tc = String(b.teapot).slice(0, 20);
+        var cup = await sql`SELECT code, name, group_name, category, kind FROM menu_items WHERE code = ${tc}`;
+        if (!cup[0] || !canHaveTeapot(cup[0])) return res.status(400).json({ error: 'Для этой позиции чайник добавить нельзя' });
+        await saveTeapotPrice(tc, b.price);
+        await logActivity(session.uid, 'menu_teapot', 'Чайник для «' + cup[0].name + '»: ' + (Number(b.price) > 0 ? Math.round(Number(b.price)) + ' дин.' : 'убран'));
+        return res.status(200).json(await adminList());
       }
       var code = String(b.code || '');
       if (!code) return res.status(400).json({ error: 'Не хватает кода позиции' });

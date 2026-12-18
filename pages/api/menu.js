@@ -1,7 +1,7 @@
 import { sql } from '../../lib/db';
 import { getSession } from '../../lib/session';
 import { friendlyDbError } from '../../lib/dbhint';
-import { getMenuOverrides, applyMenuOverrides } from '../../lib/menu';
+import { getMenuOverrides, applyMenuOverrides, withTeapots } from '../../lib/menu';
 
 // Меню для заказа: видимые позиции из кассы (напитки, десерты, рассыпной чай).
 export default async function handler(req, res) {
@@ -13,7 +13,8 @@ export default async function handler(req, res) {
       SELECT code, name, group_name, category, price, kind FROM menu_items
       WHERE visible ORDER BY sort, name
     `;
-    return res.status(200).json(applyMenuOverrides(rows, await getMenuOverrides()));
+    var ov = await getMenuOverrides();
+    return res.status(200).json(applyMenuOverrides(withTeapots(rows, ov), ov));
   } catch (e) {
     console.error('menu error', e);
     return res.status(500).json({ error: friendlyDbError(e) });
