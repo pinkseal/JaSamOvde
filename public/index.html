@@ -248,6 +248,9 @@ h1,h2,h3,p{margin:0}
 .mi .var .vl{flex:1;font-size:13.5px;color:var(--muted)}
 .mi .var.on{background:var(--mint-tint);padding-left:8px}
 .mi .var.on .vl{color:var(--ink);font-weight:600}
+.mi .bh{display:flex;align-items:center;gap:10px}
+.mi .var.off .vl{opacity:.45}
+.mi .var .inp{flex:none}
 .ord-foot{position:sticky;bottom:calc(-22px - env(safe-area-inset-bottom,0px));background:var(--card);padding:12px 0 calc(22px + env(safe-area-inset-bottom,0px));margin-top:10px;border-top:1px solid var(--line)}
 .ord-sum{font-weight:700;margin-bottom:8px}
 .ord-foot .row .btn.line{width:auto;margin-top:0}
@@ -468,7 +471,7 @@ var STRINGS={
     loginEvent:'Войдите или создайте кабинет, чтобы записаться на эвент:', statEvents:'эвентов',
     btnMakeOrder:'☕ Сделать заказ', tileOrder:'Сделать заказ', tileCheckin:'Отметиться', catDrinks:'Напитки', catDesserts:'Десерты', catLoose:'Рассыпной чай',
     menuSearchPh:'Найти в меню…', menuNone:'Меню пока не загружено — напишите заказ в комментарии.', orderSum:'{n} поз. · {sum} дин.',
-    errMenuChanged:'Некоторых позиций уже нет в меню. Обновите страницу.', cur:'дин.', varCup:'чашка', varPot:'чайник', varCeremony:'церемония', guestModeBack:'Админка'
+    errMenuChanged:'Некоторых позиций уже нет в меню. Обновите страницу.', cur:'дин.', varCup:'чашка', varPot:'чайник', varCeremony:'церемония', unitMl:'мл', guestModeBack:'Админка'
   },
   sr:{
     tagline:'Ja sam ovde', loginTag:'Lični nalog Seal&Tea', sections:'Sekcije',
@@ -538,7 +541,7 @@ var STRINGS={
     loginEvent:'Prijavite se ili napravite nalog da biste se prijavili na događaj:', statEvents:'događaja',
     btnMakeOrder:'☕ Poruči', tileOrder:'Poruči', tileCheckin:'Prijavi se', catDrinks:'Pića', catDesserts:'Slatkiši', catLoose:'Rinfuzni čaj',
     menuSearchPh:'Pretraži meni…', menuNone:'Meni još nije učitan — napišite porudžbinu u komentaru.', orderSum:'{n} stavki · {sum} din.',
-    errMenuChanged:'Neke stavke više nisu u meniju. Osvežite stranicu.', cur:'din.', varCup:'šolja', varPot:'čajnik', varCeremony:'ceremonija', guestModeBack:'Admin'
+    errMenuChanged:'Neke stavke više nisu u meniju. Osvežite stranicu.', cur:'din.', varCup:'šolja', varPot:'čajnik', varCeremony:'ceremonija', unitMl:'ml', guestModeBack:'Admin'
   }
 };
 var SERVER_ERR={
@@ -1162,25 +1165,37 @@ function adminMenuView(){
   var showHidden=!!state.adminMenuShowHidden;
   var hiddenN=all.filter(function(m){return !m.visible;}).length;
   var list=all.filter(function(m){return (showHidden||m.visible)&&(q?(m.name.toLowerCase().indexOf(q)!==-1||(m.title||'').toLowerCase().indexOf(q)!==-1||m.code===q):m.category===cat);});
-  var html='',open=state.adminMenuOpen||{},groups=[],byG={},gTitles=menuGroupTitles(all);
-  list.forEach(function(m){var gk=menuGroupKey(m.group_name);if(!byG[gk]){byG[gk]=[];groups.push(gk);}byG[gk].push(m);});
-  groups.forEach(function(gk){
-    var rows=byG[gk];
-    html+='<div class="mg'+(q||open[gk]?' open':'')+'"><button type="button" class="mg-h" data-a="admin-menu-grp" data-g="'+esc(gk)+'"><span class="chev">▸</span><span>'+esc(gTitles[gk]||GROUP_RU[gk]||gk)+'</span><span class="cnt">'+rows.length+'</span></button><div class="mg-b">'+
+  var html='',open=state.adminMenuOpen||{},gTitles=menuGroupTitles(all);
+  function kindSel(m){
+    return m.category==='drinks'?'<select class="inp" style="width:auto;padding:6px 8px;font-size:13px" data-c="admin-menu-kind" data-code="'+esc(m.code)+'">'+
+      ['cup','teapot','none'].map(function(k){return '<option value="'+k+'"'+(m.kind===k?' selected':'')+'>'+KIND_LABEL[k]+'</option>';}).join('')+'</select>':'';
+  }
+  function visBtn(m){return '<button class="btn '+(m.visible?'line':'main')+' small" data-a="admin-menu-vis" data-code="'+esc(m.code)+'">'+(m.visible?'Скрыть':'Показать')+'</button>';}
+  function renBtn(m){return '<button class="btn line small" data-a="admin-menu-rename" data-code="'+esc(m.code)+'" aria-label="Переименовать" title="Переименовать">✏️</button>';}
+  /* Как у гостей: один напиток — одна строка, под ней его варианты (маленькая/большая порция) со своими ценами */
+  buildMenuGroups(list).forEach(function(g){
+    var gk=g.key;
+    html+='<div class="mg'+(q||open[gk]?' open':'')+'"><button type="button" class="mg-h" data-a="admin-menu-grp" data-g="'+esc(gk)+'"><span class="chev">▸</span><span>'+esc(gTitles[gk]||GROUP_RU[gk]||gk)+'</span><span class="cnt">'+g.bases.length+'</span></button><div class="mg-b">'+
       '<div class="mg-tools"><button class="btn line small" data-a="admin-menu-rename-grp" data-g="'+esc(gk)+'">✏️ Название группы</button></div>';
-    rows.forEach(function(m){
-      html+='<div class="mi'+(m.visible?'':' off')+'"><div class="nm">'+esc(menuItemTitle(m))+'<small>'+m.price+' дин. · код '+esc(m.code)+(m.title?' · в кассе: '+esc(m.name):'')+'</small></div>'+
-        '<button class="btn line small" data-a="admin-menu-rename" data-code="'+esc(m.code)+'" aria-label="Переименовать" title="Переименовать">✏️</button>'+
-        (m.category==='drinks'?'<select class="inp" style="width:auto;padding:6px 8px;font-size:13px" data-c="admin-menu-kind" data-code="'+esc(m.code)+'">'+
-          ['cup','teapot','none'].map(function(k){return '<option value="'+k+'"'+(m.kind===k?' selected':'')+'>'+KIND_LABEL[k]+'</option>';}).join('')+'</select>':'')+
-        '<button class="btn '+(m.visible?'line':'main')+' small" data-a="admin-menu-vis" data-code="'+esc(m.code)+'">'+(m.visible?'Скрыть':'Показать')+'</button></div>';
+    g.bases.forEach(function(b){
+      var m0=b.vars[0];
+      if(b.vars.length===1&&!menuVariant(m0.name)){
+        html+='<div class="mi'+(m0.visible?'':' off')+'"><div class="nm">'+esc(menuItemTitle(m0))+'<small>'+m0.price+' дин. · код '+esc(m0.code)+(m0.title?' · в кассе: '+esc(m0.name):'')+'</small></div>'+
+          renBtn(m0)+kindSel(m0)+visBtn(m0)+'</div>';
+        return;
+      }
+      var anyOn=b.vars.some(function(m){return m.visible;});
+      html+='<div class="mi base'+(anyOn?'':' off')+'"><div class="bh"><div class="nm">'+esc(b.name)+(b.name!==b.raw?'<small>в кассе: '+esc(b.raw)+'</small>':'')+'</div>'+renBtn(m0)+'</div><div class="vars">'+
+        b.vars.map(function(m){
+          return '<div class="var'+(m.visible?'':' off')+'"><span class="vl">'+esc(varLabel(m,true))+' · код '+esc(m.code)+'</span>'+kindSel(m)+visBtn(m)+'</div>';
+        }).join('')+'</div></div>';
     });
     html+='</div></div>';
   });
   var hiddenBar=hiddenN?'<div class="row" style="margin-top:8px;gap:8px;flex-wrap:wrap"><button class="btn line small" data-a="admin-menu-hidden">'+(showHidden?'Спрятать скрытые':'Показать скрытые ('+hiddenN+')')+'</button>'+
     '<button class="btn danger small" data-a="admin-menu-purge">Удалить скрытые ('+hiddenN+')</button></div>':'';
   return '<div class="sec"><h2>Меню для заказов</h2></div>'+
-    '<p class="hint" style="margin-top:4px">Позиции загружены из кассы. Скрытые не видны гостям при заказе. У напитков можно выбрать, что засчитывается в карту: чашка или чайник.</p>'+
+    '<p class="hint" style="margin-top:4px">Позиции загружены из кассы. Варианты одного напитка (чашка/чайник, 250/500 мл) показаны одной строкой, у каждого своя цена. Скрытые не видны гостям при заказе. У каждого варианта можно выбрать, что засчитывается в карту: чашка или чайник.</p>'+
     (all.length?'<input class="inp adm-search" id="adm-menu-search" type="search" placeholder="Искать по названию или коду…" value="'+esc(state.adminMenuQuery||'')+'">'+
       (q?'':nav)+hiddenBar+'<div class="card" style="margin-top:6px">'+(html||'<p class="hint">Ничего не нашлось.</p>')+'</div>':
       '<div class="card"><p class="hint" style="margin-top:0">Меню пока пустое. Выполните migrate_v4.sql и migrate_v4_menu.sql в Neon (Query).</p></div>');
@@ -1232,50 +1247,53 @@ var GROUP_RU={'Čaj sa voćem':'Чай с фруктами','Čaj sa mlekom':'Ч
   'Hladan čaj':'Холодный чай','Kombuha':'Комбуча','Letnji meni':'Летнее меню','Zimski meni':'Зимнее меню','Haloween':'Хэллоуин','Posebno serviranje':'Особая подача',
   'Dodaci':'Добавки','Šolja / Čajnik':'Чай: чашка или чайник','Slatkiše':'Десерты','Listovi čaj':'Рассыпной чай','Box Nova godina':'Новогодние боксы'};
 function groupName(g){return state.lang==='sr'?g:(GROUP_RU[g]||g);}
-/* Напитки, которые в кассе заведены дважды — «… šolja» и «… čajnik», — показываем одной строкой
-   с выбором подачи. Чашки и чайники из разных групп кассы («Šolja», «Čajnik») сводим в одну группу. */
+/* Один напиток в кассе часто заведён несколькими позициями: «… šolja» / «… čajnik» / «… ceremonija»
+   или «… (250ml)» / «… (500ml)». В приложении это одна строка с вариантами — маленькая и большая
+   порция, у каждой своя цена. Напиток, заведённый одной позицией, — одна строка с одним вариантом.
+   Чашки и чайники из разных групп кассы («Šolja», «Čajnik») сводим в одну группу. */
 var VAR_RE=/[\s,]+(šolja|čajnik|ceremonija)\s*$/iu;
-function menuBase(name){return name.replace(VAR_RE,'').trim();}
-function menuVariant(name){var m=VAR_RE.exec(name);return m?m[1].toLowerCase():'';}
+var SIZE_RE=/\s*\(\s*(\d+)\s*ml\s*\)\s*$/i;
+function menuBase(name){var n=name.replace(SIZE_RE,'');if(n===name)n=name.replace(VAR_RE,'');return n.trim();}
+/* 'šolja' | 'čajnik' | 'ceremonija' | '250ml' | '' (без вариантов) */
+function menuVariant(name){var m=VAR_RE.exec(name);if(m)return m[1].toLowerCase();m=SIZE_RE.exec(name);return m?m[1]+'ml':'';}
+function variantName(v,ru){
+  if(v==='šolja')return ru?'чашка':t('varCup');
+  if(v==='čajnik')return ru?'чайник':t('varPot');
+  if(v==='ceremonija')return ru?'церемония':t('varCeremony');
+  return v?parseInt(v,10)+' '+(ru?'мл':t('unitMl')):'';
+}
+function variantOrder(v){var VO={'šolja':0,'čajnik':1,'ceremonija':2};return v in VO?VO[v]:3+(parseInt(v,10)||0);}
 function menuGroupKey(g){return g==='Šolja'||g==='Čajnik'||g==='Šolja / Čajnik'?'Čaj bez dodataka':g;}
 function menuGroupTitles(items){var o={};(items||[]).forEach(function(m){if(m.group_title)o[m.group_name]=m.group_title;});return o;}
-function menuItemTitle(m){if(!m.title)return m.name;var v=menuVariant(m.name),ru={'šolja':'чашка','čajnik':'чайник','ceremonija':'церемония'};return v&&!menuVariant(m.title)?m.title+' ('+ru[v]+')':m.title;}
+function menuItemTitle(m){if(!m.title)return m.name;var v=menuVariant(m.name);return v&&!menuVariant(m.title)?m.title+' ('+variantName(v,true)+')':m.title;}
 function buildMenuGroups(items){
   var groups=[],byG={},baseHome={};
   /* один и тот же напиток в разных группах кассы («… čajnik» в одной, «… šolja» в другой) — в группу, где он встретился первым */
   items.forEach(function(m){if(menuVariant(m.name)){var bk=menuBase(m.name).toLowerCase();if(!baseHome[bk])baseHome[bk]=menuGroupKey(m.group_name);}});
   items.forEach(function(m){
-    var gk=menuVariant(m.name)?baseHome[menuBase(m.name).toLowerCase()]:menuGroupKey(m.group_name);
+    var v=menuVariant(m.name),gk=v?baseHome[menuBase(m.name).toLowerCase()]:menuGroupKey(m.group_name);
     var g=byG[gk];if(!g){g=byG[gk]={key:gk,bases:[],byBase:{}};groups.push(g);}
-    var bk=menuBase(m.name).toLowerCase();
-    var b=g.byBase[bk];if(!b){b=g.byBase[bk]={name:menuBase(m.name),vars:[]};g.bases.push(b);}
+    /* позиция без вариантов не сливается с другими, даже если название совпадает */
+    var bk=v?menuBase(m.name).toLowerCase():'#'+m.code;
+    var b=g.byBase[bk];if(!b){b=g.byBase[bk]={name:v?menuBase(m.name):m.name,vars:[]};g.bases.push(b);}
     b.vars.push(m);
   });
   groups.forEach(function(g){g.bases.forEach(function(b){
     b.raw=b.name;
-    if(b.vars.length===1&&!menuVariant(b.vars[0].name))b.name=b.raw=b.vars[0].name;
     var tv=b.vars.filter(function(m){return m.title;})[0];if(tv)b.name=menuBase(tv.title)||tv.title;
-    var VO={'šolja':0,'čajnik':1,'ceremonija':2};b.vars.sort(function(x,y){return (VO[menuVariant(x.name)]||0)-(VO[menuVariant(y.name)]||0);});
+    b.vars.sort(function(x,y){return variantOrder(menuVariant(x.name))-variantOrder(menuVariant(y.name));});
   });});
   return groups;
 }
 function varLabel(m,ru){
   var v=menuVariant(m.name),cur=ru?'дин.':t('cur');
-  var lbl=v==='šolja'?(ru?'☕ чашка':'☕ '+t('varCup')):v==='čajnik'?(ru?'🫖 чайник':'🫖 '+t('varPot')):v==='ceremonija'?(ru?'🍵 церемония':'🍵 '+t('varCeremony')):(m.kind==='cup'?'☕':m.kind==='teapot'?'🫖':'');
+  var icon=v==='šolja'?'☕':v==='čajnik'?'🫖':v==='ceremonija'?'🍵':(m.kind==='cup'?'☕':m.kind==='teapot'?'🫖':'');
+  var lbl=[icon,variantName(v,ru)].filter(Boolean).join(' ');
   return (lbl?lbl+' · ':'')+m.price+' '+cur;
 }
-/* У напитка без вариантов в кассе (одна позиция) гость сам выбирает подачу: чашка или чайник.
-   Ключ в корзине: «код#cup» / «код#teapot»; от выбора зависит, что зачислится в карту. */
-function servingChoice(m){return m.category==='drinks'&&(m.kind==='cup'||m.kind==='teapot')&&!menuVariant(m.name);}
 function orderVarRows(b){
-  var ru=sheet.admin,cur=ru?'дин.':t('cur'),out=[];
-  b.vars.forEach(function(m){
-    if(servingChoice(m)){
-      out.push({key:m.code+'#cup',label:'☕ '+(ru?'чашка':t('varCup'))+' · '+m.price+' '+cur});
-      out.push({key:m.code+'#teapot',label:'🫖 '+(ru?'чайник':t('varPot'))+' · '+m.price+' '+cur});
-    }else out.push({key:m.code,label:varLabel(m,ru)});
-  });
-  return out;
+  var ru=sheet.admin;
+  return b.vars.map(function(m){return {key:m.code,label:varLabel(m,ru)};});
 }
 function menuGroupsHtml(items,ru){
   var open=sheet.f.open||{};
@@ -1566,8 +1584,8 @@ function toggleOrderGroup(key){
 function orderCartList(){
   var byCode={};(state.menu||[]).forEach(function(m){byCode[m.code]=m;});
   return Object.keys(sheet.f.cart).map(function(k){
-    var p=k.split('#'),m=byCode[p[0]];
-    return m&&sheet.f.cart[k]>0?{m:m,qty:sheet.f.cart[k],kind:p[1]||''}:null;
+    var m=byCode[k];
+    return m&&sheet.f.cart[k]>0?{m:m,qty:sheet.f.cart[k]}:null;
   }).filter(Boolean);
 }
 function updateOrderSum(){
@@ -1594,7 +1612,7 @@ function changeOrderItem(code,d){
 }
 function doOrder(paid){
   saveOrderFields();
-  var items=orderCartList().map(function(x){var it={code:x.m.code,qty:x.qty};if(x.kind)it.kind=x.kind;return it;});
+  var items=orderCartList().map(function(x){return {code:x.m.code,qty:x.qty};});
   var note=(sheet.f.note||'').trim().slice(0,200);
   if(!items.length){toast(sheet.admin?'Выберите хотя бы одну позицию из меню':t('errOrderEmpty'));return;}
   if(sheet.admin){
@@ -1619,11 +1637,11 @@ function adminMenuLoad(){
 }
 function adminMenuRename(code){
   var all=state.adminMenu||[],m=all.filter(function(x){return x.code===code;})[0];if(!m)return;
-  /* «… šolja», «… čajnik», «… ceremonija» гости видят одной строкой — переименовываем все варианты сразу */
-  var base=menuBase(m.name).toLowerCase(),gk=menuGroupKey(m.group_name);
-  var sib=menuVariant(m.name)?all.filter(function(x){return menuVariant(x.name)&&menuBase(x.name).toLowerCase()===base&&menuGroupKey(x.group_name)===gk;}):[m];
+  /* Варианты одного напитка («… šolja», «… čajnik», «… (250ml)», «… (500ml)») гости видят одной строкой — переименовываем все сразу */
+  var base=menuBase(m.name).toLowerCase();
+  var sib=menuVariant(m.name)?all.filter(function(x){return menuVariant(x.name)&&menuBase(x.name).toLowerCase()===base;}):[m];
   var cur=m.title?(menuVariant(m.name)?menuBase(m.title)||m.title:m.title):(menuVariant(m.name)?menuBase(m.name):m.name);
-  var hint=sib.length>1?'Название для гостей (для всех вариантов подачи: '+sib.length+'). Пустое поле вернёт название из кассы.':'Название для гостей. Пустое поле вернёт название из кассы.';
+  var hint=sib.length>1?'Название для гостей (для всех вариантов: '+sib.length+'). Пустое поле вернёт название из кассы.':'Название для гостей. Пустое поле вернёт название из кассы.';
   var name=window.prompt(hint,cur);if(name===null)return;
   adminMenuSaveName({rename:'item',codes:sib.map(function(x){return x.code;}),name:name});
 }
