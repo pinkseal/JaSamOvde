@@ -665,7 +665,8 @@ var apiStore={
   adminEventAction:function(id,action){return api('/api/admin/events',{method:'PUT',body:JSON.stringify({id:id,action:action})});},
   adminDeleteEvent:function(id){return api('/api/admin/events?id='+encodeURIComponent(id),{method:'DELETE'});},
   adminCreateOrder:function(o){return api('/api/admin/orders',{method:'POST',body:JSON.stringify(o)});},
-  adminOrderAction:function(id,action){return api('/api/admin/orders',{method:'PUT',body:JSON.stringify({id:id,action:action})});}
+  adminOrderAction:function(id,action){return api('/api/admin/orders',{method:'PUT',body:JSON.stringify({id:id,action:action})});},
+  adminEditOrder:function(o){o.action='edit';return api('/api/admin/orders',{method:'PUT',body:JSON.stringify(o)});}
 };
 
 /* ---------- Состояние ---------- */
@@ -1068,7 +1069,8 @@ function adminOrderRow(o,num){
   var meta=(o.source==='admin'?'за стойкой · ':'из приложения · ')+fmtOrderTime(o.created_at);
   var tags='';
   if(o.paid_at)tags+='<span class="ord-st paid">✓ оплачен</span> ';
-  if(o.status!=='new'&&o.status!=='queued')tags+='<span class="ord-st">'+esc(ORDER_ST_RU[o.status]||o.status)+'</span>';
+  if(o.status==='done'&&!o.paid_at)tags+='<span class="ord-st">готов · ждёт оплаты</span>';
+  else if(o.status!=='new'&&o.status!=='queued')tags+='<span class="ord-st">'+esc(ORDER_ST_RU[o.status]||o.status)+'</span>';
   var free=o.account_id?freeTags(o.loyalty,o.acc_teapots):'';
   var b=[];
   if(o.status==='new'){
@@ -1079,7 +1081,8 @@ function adminOrderRow(o,num){
     if(!o.paid_at)b.push('<button class="btn line small" data-a="admin-order" data-act="paid" data-id="'+esc(o.id)+'">💳 Оплачен</button>');
     b.push('<button class="btn main small" data-a="admin-order" data-act="done" data-id="'+esc(o.id)+'">Готово</button>');
   }
-  if(o.status==='done'&&!o.paid_at)b.push('<button class="btn line small" data-a="admin-order" data-act="paid" data-id="'+esc(o.id)+'">💳 Оплачен</button>');
+  if(o.status==='done'&&!o.paid_at)b.push('<button class="btn main small" data-a="admin-order" data-act="paid" data-id="'+esc(o.id)+'">💳 Оплачен</button>');
+  b.push('<button class="btn line small" data-a="admin-order-edit" data-id="'+esc(o.id)+'">✎ Изменить</button>');
   return '<div class="ord"><div class="ord-top">'+lead+
     '<div style="min-width:0"><b>'+who+'</b><span class="m">'+esc(meta)+'</span>'+(tags||free?'<div>'+tags+free+'</div>':'')+'</div>'+
     '<div class="ord-qty">'+orderQtyHtml(o)+'</div></div>'+orderItemsHtml(o)+
@@ -1088,7 +1091,7 @@ function adminOrderRow(o,num){
 }
 function adminOrdersView(){
   var v=state.adminOrderView;
-  var nav='<div class="adm-subnav" style="margin-top:10px">'+[['active','Актуальные'+(state.adminNewOrders?' ('+state.adminNewOrders+')':'')],['history','История']].map(function(f){
+  var nav='<div class="adm-subnav" style="margin-top:10px">'+[['active','Актуальные'+(state.adminNewOrders?' ('+state.adminNewOrders+')':'')],['history','Архив']].map(function(f){
     return '<button class="adm-subtab'+(v===f[0]?' on':'')+'" data-a="admin-order-view" data-v="'+f[0]+'">'+f[1]+'</button>';
   }).join('')+'</div>';
   var list=state.adminOrders||[],body;
@@ -1096,14 +1099,15 @@ function adminOrdersView(){
     body='<div class="card" style="margin-top:6px">'+(list.length?list.map(function(o){return adminOrderRow(o);}).join(''):'<p class="hint">Пока пусто.</p>')+'</div>';
   }else{
     var fresh=list.filter(function(o){return o.status==='new';});
-    var queue=list.filter(function(o){return o.status==='queued';});
+    /* готовый, но не оплаченный заказ остаётся в очереди — в архив уходит только готовый и оплаченный */
+    var queue=list.filter(function(o){return o.status==='queued'||(o.status==='done'&&!o.paid_at);});
     body='<h3 class="adm-sec">Новые из приложения</h3><div class="card" style="margin-top:6px">'+
       (fresh.length?fresh.map(function(o){return adminOrderRow(o);}).join(''):'<p class="hint">Новых заказов нет.</p>')+'</div>'+
       '<h3 class="adm-sec">Очередь на готовку</h3><div class="card" style="margin-top:6px">'+
       (queue.length?queue.map(function(o,i){return adminOrderRow(o,i+1);}).join(''):'<p class="hint">Очередь пуста.</p>')+'</div>';
   }
   return '<div class="sec"><h2>Заказы</h2><button class="btn main" data-a="admin-order-new">+ Новый заказ</button></div>'+
-    '<p class="hint" style="margin-top:4px">Принятые заказы попадают в общую очередь на готовку. «Оплачен» сразу зачисляет чашки и чайники в кабинет гостя. 🎁 — у гостя есть бесплатный напиток.</p>'+
+    '<p class="hint" style="margin-top:4px">Принятые заказы попадают в общую очередь на готовку. Заказ уходит в архив, только когда он и готов, и оплачен. «Оплачен» сразу зачисляет чашки и чайники в кабинет гостя. 🎁 — у гостя есть бесплатный напиток. «✎ Изменить» — поменять гостя, состав, комментарий, статус или оплату.</p>'+
     nav+body;
 }
 function adminEventCard(e){
@@ -1367,6 +1371,14 @@ function openSheet(kind,opts){
   if(kind==='checkin'){sheet.f={zone:opts.zone||(mine&&mine.zone)||'top',mood:(mine&&mine.mood)||'open'};}
   if(kind==='admin-event'){sheet.ev=opts.ev||null;}
   if(kind==='order'){sheet.admin=!!opts.admin;sheet.f={cat:'drinks',cart:{},note:'',q:'',user:'',name:'',open:{}};}
+  if(kind==='order'&&opts.edit){
+    /* правка заказа: заполняем лист тем, что уже есть в заказе */
+    var eo=opts.edit,cart={},extra={};
+    (eo.items||[]).forEach(function(it){cart[it.code]=(cart[it.code]||0)+(Number(it.qty)||0);extra[it.code]=it;});
+    sheet.edit=eo;
+    sheet.f={cat:'drinks',cart:cart,extra:extra,note:eo.note||'',q:'',user:eo.account_id||'',name:eo.account_id?'':(eo.guest_name||''),open:{},
+      status:eo.status,paid:eo.paid_at?'1':'0',touched:false};
+  }
   renderSheet(true);
   var p=$sheet.querySelector('.panel');if(p)p.focus();
 }
@@ -1401,7 +1413,7 @@ function renderSheet(anim){
     inner='<h2>'+title+'</h2>'+eventFormHtml(sheet.ev,'ru')+
       '<button class="btn main big" data-a="admin-ev-save">'+(sheet.ev?'Сохранить':'Опубликовать')+'</button>';
   }else if(sheet.kind==='order'){
-    title=sheet.admin?'Новый заказ':t('orderSheetTitle');
+    title=sheet.edit?'Изменить заказ':sheet.admin?'Новый заказ':t('orderSheetTitle');
     var ru=sheet.admin;
     var menu=state.menu;
     var top='';
@@ -1411,6 +1423,12 @@ function renderSheet(anim){
         '<input class="inp" id="ord-user-q" type="search" autocomplete="off" placeholder="Поиск по нику или аккаунту…" value="'+esc(sheet.f.userQ||'')+'">'+
         '<select class="inp" id="ord-user" style="margin-top:8px">'+orderUserOptions(sheet.f.userQ,sheet.f.user)+'</select>'+
         '<input class="inp" id="ord-name" maxlength="60" placeholder="Имя, если гость без кабинета" style="margin-top:8px" value="'+esc(sheet.f.name||'')+'">';
+      if(sheet.edit){
+        top+='<div class="fl">Статус</div>'+chips('status',[['new','Новый'],['queued','В очереди'],['done','Готов'],['rejected','Не принят'],['cancelled','Отменён']],sheet.f.status)+
+          '<div class="fl">Оплата</div>'+chips('paid',[['1','💳 Оплачен'],['0','Не оплачен']],sheet.f.paid)+
+          '<p class="hint" style="margin-top:6px">Если гость с кабинетом, чашки и чайники пересчитаются сами: снятая оплата спишет их, новая зачислит.</p>'+
+          '<div class="fl">Состав</div>'+orderExtraHtml();
+      }
     }else if(hasFreeCup()||hasFreePot()){
       top='<p class="lead" style="color:var(--coral);font-weight:700">'+t('orderFree')+'</p>';
     }
@@ -1432,7 +1450,8 @@ function renderSheet(anim){
       '<div class="fl"><label for="onote">'+(ru?'Комментарий':t('orderNoteLbl'))+'</label></div>'+
       '<textarea class="tarea" id="onote" maxlength="200" style="min-height:60px" placeholder="'+esc(ru?'Например: без сахара':t('orderNotePh'))+'">'+esc(sheet.f.note||'')+'</textarea>'+
       '<div class="ord-foot"><div class="ord-sum" id="osum"></div>'+
-      (sheet.admin?'<div class="row" style="margin-top:0"><button class="btn main" data-a="do-order" data-paid="1">В очередь, оплачен</button><button class="btn line" data-a="do-order" data-paid="0">В очередь, без оплаты</button></div>':
+      (sheet.edit?'<button class="btn main big" style="margin-top:0" data-a="do-order-edit">Сохранить</button>':
+       sheet.admin?'<div class="row" style="margin-top:0"><button class="btn main" data-a="do-order" data-paid="1">В очередь, оплачен</button><button class="btn line" data-a="do-order" data-paid="0">В очередь, без оплаты</button></div>':
         '<button class="btn main big" style="margin-top:0" data-a="do-order">'+t('btnSendOrder')+'</button>')+'</div>';
   }else if(sheet.kind==='admin-password'){
     title='Новый пароль';
@@ -1599,8 +1618,9 @@ function toggleOrderGroup(key){
 }
 function orderCartList(){
   var byCode={};(state.menu||[]).forEach(function(m){byCode[m.code]=m;});
+  var ex=sheet.f.extra||{};
   return Object.keys(sheet.f.cart).map(function(k){
-    var m=byCode[k];
+    var m=byCode[k]||(ex[k]?{code:k,name:ex[k].name,price:Number(ex[k].price)||0,category:'',kind:ex[k].kind}:null);
     return m&&sheet.f.cart[k]>0?{m:m,qty:sheet.f.cart[k]}:null;
   }).filter(Boolean);
 }
@@ -1610,10 +1630,25 @@ function updateOrderSum(){
   list.forEach(function(x){n+=x.qty;sum+=x.qty*x.m.price;});
   el.textContent=n?(sheet.admin?n+' поз. · '+sum+' дин.':t('orderSum',{n:n,sum:sum})):'';
 }
+/* При правке: позиции заказа, которых сейчас нет в меню (скрыты или удалены из кассы).
+   Их можно убрать или изменить количество; цена и название остаются прежними. */
+function orderExtraHtml(){
+  var menu=state.menu||[],ex=sheet.f.extra||{},inMenu={};
+  menu.forEach(function(m){inMenu[m.code]=true;});
+  var keys=Object.keys(ex).filter(function(k){return !inMenu[k];});
+  if(state.menu===null||!keys.length)return '<p class="hint" style="margin-top:0">Добавьте или уберите позиции в меню ниже.</p>';
+  return '<p class="hint" style="margin-top:0">Этих позиций сейчас нет в меню, но в заказе они останутся:</p><div class="mi base" id="oextra"><div class="vars">'+keys.map(function(k){
+    var q=sheet.f.cart[k]||0;
+    return '<div class="var'+(q?' on':'')+'" data-mi="'+esc(k)+'"><span class="vl">'+esc(ex[k].name)+' · '+(Number(ex[k].price)||0)+' дин.</span>'+
+      '<button type="button" class="btn line small" data-a="order-item" data-code="'+esc(k)+'" data-d="-1" aria-label="−"'+(q?'':' style="visibility:hidden"')+'>−</button>'+
+      '<span class="q">'+(q||'')+'</span>'+
+      '<button type="button" class="btn main small" data-a="order-item" data-code="'+esc(k)+'" data-d="1" aria-label="+">+</button></div>';
+  }).join('')+'</div></div>';
+}
 function changeOrderItem(code,d){
   var q=clamp((sheet.f.cart[code]||0)+d,0,20);
-  sheet.f.cart[code]=q;
-  var row=document.querySelector('#omenu [data-mi="'+code.replace(/"/g,'')+'"]');
+  sheet.f.cart[code]=q;sheet.f.touched=true;
+  var row=document.querySelector('#omenu [data-mi="'+code.replace(/"/g,'')+'"]')||document.querySelector('#oextra [data-mi="'+code.replace(/"/g,'')+'"]');
   if(row){
     row.classList.toggle('on',q>0);
     row.querySelector('.q').textContent=q||'';
@@ -1695,6 +1730,33 @@ function adminMenuSet(code,patch){
 }
 function cancelOrder(id){
   guard(apiStore.cancelOrder(id)).then(function(){toast(t('toastOrderCancelled'));refreshMyOrders(true);}).catch(function(){});
+}
+function openOrderEdit(id){
+  var o=state.adminOrders.filter(function(x){return x.id===id;})[0];if(!o)return;
+  if(!state.adminUsers.length)apiStore.adminUsers().then(function(rows){state.adminUsers=rows;if(sheet&&sheet.kind==='order')renderSheet(false);}).catch(function(){});
+  openSheet('order',{admin:true,edit:o});
+  if(!state.menu||!state.menu.length)loadMenu();
+}
+function doOrderEdit(){
+  saveOrderFields();
+  var o=sheet.edit,f=sheet.f,body={id:o.id,accountId:f.user||null,guestName:(f.name||'').trim(),note:(f.note||'').trim().slice(0,200),status:f.status,paid:f.paid==='1'};
+  if(f.touched){
+    body.items=orderCartList().map(function(x){return {code:x.m.code,qty:x.qty};});
+    if(!body.items.length){toast('В заказе должна остаться хотя бы одна позиция');return;}
+  }
+  if(body.paid&&(body.status==='rejected'||body.status==='cancelled')){toast('Оплаченный заказ нельзя отменить — сначала отметьте «Не оплачен»');return;}
+  guard(apiStore.adminEditOrder(body)).then(function(r){
+    closeSheet();
+    toast(body.status==='done'&&body.paid?'Сохранено, заказ в архиве':'Заказ сохранён');
+    if(r&&r.accounts&&r.accounts.length){
+      r.accounts.forEach(function(a){
+        var u=state.adminUsers.filter(function(x){return x.id===a.id;})[0];
+        if(u){u.loyalty=a.loyalty;u.teapots=a.teapots;}
+        if(a.id===state.uid)refreshMe();
+      });
+    }
+    refreshAdminOrders(true);
+  }).catch(function(e){if(e&&e.status===400)loadMenu();if(e&&e.status===409){closeSheet();refreshAdminOrders(true);}});
 }
 function adminOrderAction(id,act){
   var o=state.adminOrders.filter(function(x){return x.id===id;})[0];
@@ -1909,10 +1971,12 @@ document.addEventListener('click',function(e){
   else if(a==='admin-save-images'){adminSaveImages();}
   else if(a==='admin-day'){adminChangeDay(Number(el.getAttribute('data-d')));}
   else if(a==='open-order'){openOrder(false);}
+  else if(a==='do-order-edit'&&sheet){doOrderEdit();}
   else if(a==='do-order'&&sheet){doOrder(el.getAttribute('data-paid')==='1');}
   else if(a==='cancel-order'){cancelOrder(id);}
   else if(a==='admin-order-view'){state.adminOrderView=el.getAttribute('data-v');state.adminOrders=[];render();refreshAdminOrders(true);}
   else if(a==='admin-order'){adminOrderAction(id,el.getAttribute('data-act'));}
+  else if(a==='admin-order-edit'){openOrderEdit(id);}
   else if(a==='open-menu'){openSheet('menu');}
   else if(a==='open-schedule'){openSheet('schedule');}
   else if(a==='wall-toggle'){state.wallAll=!state.wallAll;render();}
