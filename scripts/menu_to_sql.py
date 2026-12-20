@@ -7,6 +7,8 @@
 из таблицы, но сохранит отметку «чашка/чайник», если администратор менял её в приложении.
 Новые позиции добавятся. Позиции, которых нет в новой таблице, скрываются (вторая команда
 в файле) — в истории заказов они останутся, а вернуть их можно в админке.
+Позиции, добавленные только в приложение (код начинается с «app-», например «Пирог от Яны»),
+этот DELETE не трогает.
 """
 import sys
 import openpyxl
@@ -81,7 +83,8 @@ def main(path):
     print('  category = EXCLUDED.category, price = EXCLUDED.price, sort = EXCLUDED.sort, visible = true;')
     print()
     print('-- Удалить позиции, которых больше нет в таблице из кассы (старые заказы не меняются: состав хранится в самом заказе):')
-    print('DELETE FROM menu_items WHERE code NOT IN (%s);' % ', '.join(q(c) for c in codes))
+    # «app-…» — позиции, которых нет в кассе и которые добавлены только в приложение: их не удаляем.
+    print("DELETE FROM menu_items WHERE code NOT LIKE 'app-%%' AND code NOT IN (%s);" % ', '.join(q(c) for c in codes))
 
 
 if __name__ == '__main__':
