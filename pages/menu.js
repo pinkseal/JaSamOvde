@@ -115,11 +115,11 @@ export default function MenuPage({ menu }) {
                   <ul style={{ listStyle: 'none', padding: 0, margin: 0 }}>
                     {g.items.map(function (it) {
                       return (
-                        <li key={it.name} style={{ display: 'flex', justifyContent: 'space-between', gap: 12, padding: '5px 0' }}>
-                          <span>{it.name}</span>
-                          <span style={{ whiteSpace: 'nowrap', textAlign: 'right' }}>
+                        <li key={it.name} style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: 12, padding: '5px 0' }}>
+                          <span style={{ flex: '1 1 140px' }}>{it.name}</span>
+                          <span style={{ marginLeft: 'auto', textAlign: 'right' }}>
                             {it.prices.map(function (p, i) {
-                              return <span key={i}>{i ? ' · ' : ''}{p.variant ? p.variant + ' ' : ''}{fmt(p.price)}</span>;
+                              return <span key={i} style={{ whiteSpace: 'nowrap' }}>{i ? ' · ' : ''}{p.variant ? p.variant + ' ' : ''}{fmt(p.price)}</span>;
                             })}
                           </span>
                         </li>
