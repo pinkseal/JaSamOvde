@@ -651,6 +651,8 @@ var apiStore={
   adminMenu:function(){return api('/api/admin/menu');},
   adminMenuSet:function(p){return api('/api/admin/menu',{method:'PUT',body:JSON.stringify(p)});},
   adminMenuPurge:function(){return api('/api/admin/menu',{method:'DELETE'});},
+  adminMenuAdd:function(p){return api('/api/admin/menu',{method:'POST',body:JSON.stringify(p)});},
+  adminMenuDel:function(code){return api('/api/admin/menu?code='+encodeURIComponent(code),{method:'DELETE'});},
   createOrder:function(o){return api('/api/orders',{method:'POST',body:JSON.stringify(o)});},
   cancelOrder:function(id){return api('/api/orders?id='+encodeURIComponent(id),{method:'DELETE'});},
   adminOrders:function(view){return api('/api/admin/orders?view='+encodeURIComponent(view));},
@@ -1168,6 +1170,7 @@ function adminMenuView(){
   }).join('')+'</div>';
   var showHidden=!!state.adminMenuShowHidden;
   var hiddenN=all.filter(function(m){return !m.visible;}).length;
+  var purgeN=all.filter(function(m){return !m.visible&&!m.app;}).length;
   var list=all.filter(function(m){return (showHidden||m.visible)&&(q?(m.name.toLowerCase().indexOf(q)!==-1||(m.title||'').toLowerCase().indexOf(q)!==-1||m.code===q):m.category===cat);});
   var html='',open=state.adminMenuOpen||{},gTitles=menuGroupTitles(all);
   function kindSel(m){
@@ -1175,19 +1178,24 @@ function adminMenuView(){
       ['cup','teapot','none'].map(function(k){return '<option value="'+k+'"'+(m.kind===k?' selected':'')+'>'+KIND_LABEL[k]+'</option>';}).join('')+'</select>':'';
   }
   function visBtn(m){return '<button class="btn '+(m.visible?'line':'main')+' small" data-a="admin-menu-vis" data-code="'+esc(m.code)+'">'+(m.visible?'Скрыть':'Показать')+'</button>';}
-  function renBtn(m){return '<button class="btn line small" data-a="admin-menu-rename" data-code="'+esc(m.code)+'" aria-label="Переименовать" title="Переименовать">✏️</button>';}
+  function renBtn(m){
+    if(m.app)return '<button class="btn line small" data-a="admin-menu-edit" data-code="'+esc(m.code)+'" aria-label="Изменить" title="Изменить">✏️</button>';
+    return '<button class="btn line small" data-a="admin-menu-rename" data-code="'+esc(m.code)+'" aria-label="Переименовать" title="Переименовать">✏️</button>';
+  }
+  function codeNote(m){return m.app?'добавлено в приложении':'код '+esc(m.code);}
   /* Как у гостей: один напиток — одна строка, под ней его варианты (маленькая/большая порция) со своими ценами */
   buildMenuGroups(list).forEach(function(g){
     var gk=g.key;
     html+='<div class="mg'+(q||open[gk]?' open':'')+'"><button type="button" class="mg-h" data-a="admin-menu-grp" data-g="'+esc(gk)+'"><span class="chev">▸</span><span>'+esc(gTitles[gk]||GROUP_RU[gk]||gk)+'</span><span class="cnt">'+g.bases.length+'</span></button><div class="mg-b">'+
-      '<div class="mg-tools"><button class="btn line small" data-a="admin-menu-rename-grp" data-g="'+esc(gk)+'">✏️ Название группы</button></div>';
+      '<div class="mg-tools"><button class="btn line small" data-a="admin-menu-rename-grp" data-g="'+esc(gk)+'">✏️ Название группы</button>'+
+      '<button class="btn line small" data-a="admin-menu-add" data-g="'+esc(gk)+'" data-cat="'+esc(g.bases[0].vars[0].category)+'">＋ Позиция в группу</button></div>';
     g.bases.forEach(function(b){
       var m0=b.vars[0];
       var hasPot=b.vars.some(function(m){return menuVariant(m.name)==='čajnik';});
       var potCup=hasPot?null:b.vars.filter(function(m){return m.can_teapot&&m.visible;})[0];
       var addPot=potCup?'<button class="btn line small" data-a="admin-menu-teapot" data-code="'+esc(potCup.code)+'">＋ 🫖 Чайник</button>':'';
       if(b.vars.length===1&&!menuVariant(m0.name)){
-        html+='<div class="mi'+(m0.visible?'':' off')+'"><div class="nm">'+esc(menuItemTitle(m0))+'<small>'+m0.price+' дин. · код '+esc(m0.code)+(m0.title?' · в кассе: '+esc(m0.name):'')+'</small></div>'+
+        html+='<div class="mi'+(m0.visible?'':' off')+'"><div class="nm">'+esc(menuItemTitle(m0))+'<small>'+m0.price+' дин. · '+codeNote(m0)+(m0.title?' · в кассе: '+esc(m0.name):'')+'</small></div>'+
           renBtn(m0)+kindSel(m0)+visBtn(m0)+'</div>'+(addPot?'<div class="mg-tools" style="margin:2px 0 6px">'+addPot+'</div>':'');
         return;
       }
@@ -1197,18 +1205,19 @@ function adminMenuView(){
           if(m.pair_of)return '<div class="var"><span class="vl">'+esc(varLabel(m,true))+' · цена из приложения</span>'+
             '<button class="btn line small" data-a="admin-menu-teapot" data-code="'+esc(m.pair_of)+'">✏️ Цена</button>'+
             '<button class="btn line small" data-a="admin-menu-teapot-del" data-code="'+esc(m.pair_of)+'">Убрать</button></div>';
-          return '<div class="var'+(m.visible?'':' off')+'"><span class="vl">'+esc(varLabel(m,true))+' · код '+esc(m.code)+'</span>'+kindSel(m)+visBtn(m)+'</div>';
+          return '<div class="var'+(m.visible?'':' off')+'"><span class="vl">'+esc(varLabel(m,true))+' · '+codeNote(m)+'</span>'+(m.app?renBtn(m):'')+kindSel(m)+visBtn(m)+'</div>';
         }).join('')+(addPot?'<div class="var">'+addPot+'</div>':'')+'</div></div>';
     });
     html+='</div></div>';
   });
   var hiddenBar=hiddenN?'<div class="row" style="margin-top:8px;gap:8px;flex-wrap:wrap"><button class="btn line small" data-a="admin-menu-hidden">'+(showHidden?'Спрятать скрытые':'Показать скрытые ('+hiddenN+')')+'</button>'+
-    '<button class="btn danger small" data-a="admin-menu-purge">Удалить скрытые ('+hiddenN+')</button></div>':'';
+    (purgeN?'<button class="btn danger small" data-a="admin-menu-purge">Удалить скрытые ('+purgeN+')</button>':'')+'</div>':'';
+  var addBar='<div class="row" style="margin-top:8px"><button class="btn main small" data-a="admin-menu-add" data-cat="'+esc(cat)+'">＋ Добавить позицию</button></div>';
   return '<div class="sec"><h2>Меню для заказов</h2></div>'+
-    '<p class="hint" style="margin-top:4px">Позиции загружены из кассы. Варианты одного напитка (чашка/чайник, 250/500 мл) показаны одной строкой, у каждого своя цена. Скрытые не видны гостям при заказе. У каждого варианта можно выбрать, что засчитывается в карту: чашка или чайник.</p>'+
+    '<p class="hint" style="margin-top:4px">Позиции загружены из кассы. Если чего-то в кассе нет, добавьте позицию сами: она останется в меню и после новой загрузки из кассы. Варианты одного напитка (чашка/чайник, 250/500 мл) показаны одной строкой, у каждого своя цена. Скрытые не видны гостям при заказе. У каждого варианта можно выбрать, что засчитывается в карту: чашка или чайник.</p>'+
     (all.length?'<input class="inp adm-search" id="adm-menu-search" type="search" placeholder="Искать по названию или коду…" value="'+esc(state.adminMenuQuery||'')+'">'+
-      (q?'':nav)+hiddenBar+'<div class="card" style="margin-top:6px">'+(html||'<p class="hint">Ничего не нашлось.</p>')+'</div>':
-      '<div class="card"><p class="hint" style="margin-top:0">Меню пока пустое. Выполните migrate_v4.sql и migrate_v4_menu.sql в Neon (Query).</p></div>');
+      (q?'':nav)+addBar+hiddenBar+'<div class="card" style="margin-top:6px">'+(html||'<p class="hint">Ничего не нашлось.</p>')+'</div>':
+      addBar+'<div class="card"><p class="hint" style="margin-top:0">Меню пока пустое. Выполните migrate_v4.sql и migrate_v4_menu.sql в Neon (Query).</p></div>');
 }
 function moodItemsPlain(){return Object.keys(MOODS).map(function(k){return [k,MOODS[k].label];});}
 function loadAdmin(){
@@ -1370,6 +1379,11 @@ function openSheet(kind,opts){
   sheet={kind:kind,id:opts.id,nick:opts.nick,f:{}};
   if(kind==='checkin'){sheet.f={zone:opts.zone||(mine&&mine.zone)||'top',mood:(mine&&mine.mood)||'open'};}
   if(kind==='admin-event'){sheet.ev=opts.ev||null;}
+  if(kind==='admin-menu-item'){
+    var mi=opts.item;sheet.item=mi||null;
+    sheet.f=mi?{name:mi.name,cat:mi.category,group:menuGroupKey(mi.group_name),newGroup:'',price:String(mi.price),kind:mi.kind}:
+      {name:'',cat:opts.cat||'drinks',group:opts.group||'',newGroup:'',price:'',kind:'cup'};
+  }
   if(kind==='order'){sheet.admin=!!opts.admin;sheet.f={cat:'drinks',cart:{},note:'',q:'',user:'',name:'',open:{}};}
   if(kind==='order'&&opts.edit){
     /* правка заказа: заполняем лист тем, что уже есть в заказе */
@@ -1453,6 +1467,25 @@ function renderSheet(anim){
       (sheet.edit?'<button class="btn main big" style="margin-top:0" data-a="do-order-edit">Сохранить</button>':
        sheet.admin?'<div class="row" style="margin-top:0"><button class="btn main" data-a="do-order" data-paid="1">В очередь, оплачен</button><button class="btn line" data-a="do-order" data-paid="0">В очередь, без оплаты</button></div>':
         '<button class="btn main big" style="margin-top:0" data-a="do-order">'+t('btnSendOrder')+'</button>')+'</div>';
+  }else if(sheet.kind==='admin-menu-item'){
+    title=sheet.item?'Изменить позицию':'Новая позиция меню';
+    var mf=sheet.f,mgs=adminMenuGroupList(mf.cat),gT=menuGroupTitles(state.adminMenu);
+    if(mf.group!=='__new'&&mgs.indexOf(mf.group)===-1)mf.group=mgs.length?mgs[0]:'__new';
+    inner='<h2>'+title+'</h2><p class="lead">Позиция будет только в приложении (в кассе её нет). Новая загрузка меню из кассы её не удалит.</p>'+
+      '<div class="fl"><label for="mi-name">Название</label></div>'+
+      '<input class="inp" id="mi-name" maxlength="80" placeholder="Например: Пирог от Яны" value="'+esc(mf.name)+'">'+
+      '<div class="fl"><label for="mi-cat">Раздел</label></div>'+
+      '<select class="inp" id="mi-cat" data-c="mi-redraw">'+[['drinks','Напитки'],['desserts','Десерты'],['loose','Рассыпной чай']].map(function(c){return '<option value="'+c[0]+'"'+(mf.cat===c[0]?' selected':'')+'>'+c[1]+'</option>';}).join('')+'</select>'+
+      '<div class="fl"><label for="mi-group">Группа</label></div>'+
+      '<select class="inp" id="mi-group" data-c="mi-redraw">'+mgs.map(function(g){return '<option value="'+esc(g)+'"'+(mf.group===g?' selected':'')+'>'+esc(gT[g]||GROUP_RU[g]||g)+'</option>';}).join('')+
+        '<option value="__new"'+(mf.group==='__new'?' selected':'')+'>＋ Новая группа…</option></select>'+
+      (mf.group==='__new'?'<input class="inp" id="mi-newgroup" maxlength="60" placeholder="Название новой группы" style="margin-top:8px" value="'+esc(mf.newGroup)+'">':'')+
+      '<div class="fl"><label for="mi-price">Цена, дин.</label></div>'+
+      '<input class="inp" id="mi-price" inputmode="numeric" maxlength="6" placeholder="400" value="'+esc(mf.price)+'">'+
+      (mf.cat==='drinks'?'<div class="fl"><label for="mi-kind">Что засчитывается в карту</label></div>'+
+        '<select class="inp" id="mi-kind">'+['cup','teapot','none'].map(function(k){return '<option value="'+k+'"'+(mf.kind===k?' selected':'')+'>'+KIND_LABEL[k]+'</option>';}).join('')+'</select>':'')+
+      '<button class="btn main big" data-a="admin-menu-item-save">'+(sheet.item?'Сохранить':'Добавить в меню')+'</button>'+
+      (sheet.item?'<button class="btn danger big" style="margin-top:8px" data-a="admin-menu-item-del">Удалить позицию</button>':'');
   }else if(sheet.kind==='admin-password'){
     title='Новый пароль';
     inner='<h2>Новый пароль</h2><p class="lead">Для гостя: '+esc(sheet.nick||'')+'</p>'+
@@ -1716,8 +1749,40 @@ function adminMenuRenameGroup(gk){
 function adminMenuSaveName(p){
   guard(apiStore.adminMenuSet(p)).then(function(rows){state.adminMenu=rows||[];state.menu=null;toast('Название сохранено');render();}).catch(function(){});
 }
+/* Свои позиции меню (их нет в кассе): добавить, изменить, удалить */
+function adminMenuGroupList(cat){
+  var out=[];
+  (state.adminMenu||[]).forEach(function(m){if(m.category!==cat||m.pair_of)return;var g=menuGroupKey(m.group_name);if(g&&out.indexOf(g)===-1)out.push(g);});
+  return out;
+}
+function adminMenuItemRead(){
+  if(!sheet||sheet.kind!=='admin-menu-item')return;
+  var f=sheet.f,v=function(id){var el=document.getElementById(id);return el?el.value:null;};
+  ['name','cat','group','price','kind'].forEach(function(k){var x=v('mi-'+k);if(x!==null)f[k]=x;});
+  var ng=v('mi-newgroup');if(ng!==null)f.newGroup=ng;
+}
+function adminMenuItemSave(){
+  adminMenuItemRead();
+  var f=sheet.f,group=f.group==='__new'?f.newGroup.trim():f.group;
+  var price=parseInt(String(f.price).replace(/[^0-9]/g,''),10);
+  if(!f.name.trim()){toast('Укажите название');return;}
+  if(!group){toast('Укажите группу');return;}
+  if(!(price>=0)){toast('Введите цену числом, например 400');return;}
+  var p={name:f.name,group:group,category:f.cat,price:price,kind:f.cat==='drinks'?f.kind:'none'},edit=sheet.item;
+  if(edit)p.edit=edit.code;
+  guard(edit?apiStore.adminMenuSet(p):apiStore.adminMenuAdd(p)).then(function(rows){
+    state.adminMenu=rows||[];state.menu=null;state.adminMenuCat=p.category;
+    state.adminMenuOpen=state.adminMenuOpen||{};state.adminMenuOpen[group]=true;
+    closeSheet();toast(edit?'Позиция сохранена':'Позиция добавлена');render();
+  }).catch(function(){});
+}
+function adminMenuItemDel(){
+  var m=sheet&&sheet.item;if(!m)return;
+  if(!window.confirm('Удалить «'+m.name+'» из меню? Прошлые заказы не изменятся.'))return;
+  guard(apiStore.adminMenuDel(m.code)).then(function(rows){state.adminMenu=rows||[];state.menu=null;closeSheet();toast('Позиция удалена');render();}).catch(function(){});
+}
 function adminMenuPurge(){
-  var n=(state.adminMenu||[]).filter(function(m){return !m.visible;}).length;
+  var n=(state.adminMenu||[]).filter(function(m){return !m.visible&&!m.app;}).length;
   if(!n||!window.confirm('Удалить из меню все скрытые позиции ('+n+')? Это старые позиции из прошлых выгрузок кассы и те, что вы скрыли сами. Прошлые заказы не изменятся, а нужные позиции вернутся при следующей загрузке меню из кассы.'))return;
   guard(apiStore.adminMenuPurge()).then(function(r){toast('Удалено позиций: '+((r&&r.deleted)||0));state.adminMenuShowHidden=false;state.menu=null;adminMenuLoad();}).catch(function(){});
 }
@@ -1925,6 +1990,10 @@ document.addEventListener('click',function(e){
   else if(a==='admin-menu-cat'){state.adminMenuCat=el.getAttribute('data-cat');render();}
   else if(a==='admin-menu-hidden'){state.adminMenuShowHidden=!state.adminMenuShowHidden;render();}
   else if(a==='admin-menu-purge'){adminMenuPurge();}
+  else if(a==='admin-menu-add'){openSheet('admin-menu-item',{cat:el.getAttribute('data-cat')||state.adminMenuCat,group:el.getAttribute('data-g')||''});}
+  else if(a==='admin-menu-edit'){var ec=el.getAttribute('data-code'),em=state.adminMenu.filter(function(x){return x.code===ec;})[0];if(em)openSheet('admin-menu-item',{item:em});}
+  else if(a==='admin-menu-item-save'&&sheet){adminMenuItemSave();}
+  else if(a==='admin-menu-item-del'&&sheet){adminMenuItemDel();}
   else if(a==='admin-menu-rename'){adminMenuRename(el.getAttribute('data-code'));}
   else if(a==='admin-menu-rename-grp'){adminMenuRenameGroup(el.getAttribute('data-g'));}
   else if(a==='admin-menu-vis'){var mc=el.getAttribute('data-code'),mm=state.adminMenu.filter(function(x){return x.code===mc;})[0];if(mm)adminMenuSet(mc,{visible:!mm.visible});}
@@ -1992,6 +2061,7 @@ document.addEventListener('input',function(e){
 document.addEventListener('change',function(e){
   var el=e.target;if(!el||!el.getAttribute)return;
   if(el.getAttribute('data-c')==='admin-menu-kind')adminMenuSet(el.getAttribute('data-code'),{kind:el.value});
+  if(el.getAttribute('data-c')==='mi-redraw'){adminMenuItemRead();renderSheet(false);}
 });
 document.addEventListener('keydown',function(e){
   if(e.key==='Escape'&&sheet){closeSheet();return;}
